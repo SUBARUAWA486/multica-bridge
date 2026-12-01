@@ -37,7 +37,7 @@ export async function taskOptions(c, kind, api = new API(c)) {
   const prefix = c.projectLabelPrefix;
   const suggestedProjectLabels = kind === 'labels' && prefix ? list(result, key).filter(row => row.name?.startsWith(prefix)).map(row => ({ id: row.id, name: row.name })) : undefined;
   return { kind, suggestedProjectLabels, total: result?.total, has_more: result?.has_more ?? false, items: list(result, key).map(row => Object.fromEntries(keys.filter(k => row[k] !== undefined).map(k => [k, row[k]]))),
-    guidance: '使用实际 ID/状态 key；项目工作流可能限制可用状态，由创建接口最终校验。不要用成员记录 id 代替 user_id。' };
+    guidance: '使用实际 ID/状态 key；平台项目工作流可能限制可用状态，由创建接口最终校验。suggestedProjectLabels 是兼容字段名，仅为产品标签候选，不是平台项目，也不限制产品标签数量；从完整 items 选择涉及产品与任务性质标签。平台项目与标签一次建议确认。不要用成员记录 id 代替 user_id。' };
 }
 export function taskContext(c, key) {
   const t = getTask(c, key);

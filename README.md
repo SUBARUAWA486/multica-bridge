@@ -38,12 +38,12 @@ the bridge; Multica runs separately.
 ## Use it in your existing chat
 
 - **“Create a Multica task for this work and start syncing.”** The agent recommends
-  a product/project label and a task-nature label for you to confirm, creates the task, and connects this chat.
+  a Multica project, all affected product labels, and a task-nature label for you to confirm, creates the task, and connects this chat.
 - **“Pause Multica sync.”** Send this separately; wait for confirmed pause before
   continuing with private discussion.
 - **“Resume Multica sync.”** Reuses the original task and Chat; paused content stays local.
 
-Task descriptions stay short. New tasks default to low priority and a human
+Task descriptions include concise Summary and Notes sections (use `暂无` when there are no notes). New tasks default to low priority and a human
 owner. The agent can move work to in progress or review; you decide completion.
 Connected Codex chat titles receive an `M-` prefix.
 
@@ -51,6 +51,9 @@ Only explicitly connected chats sync. User inputs appear as `用户消息`; visi
 replies may still quote them. Uploaded content is available to your configured
 server. Redaction is best effort. Start with a disposable task; see
 [security](SECURITY.md) and [compatibility](docs/compatibility.md).
+
+A platform project is a Multica Project; product labels identify affected systems
+and allow multiple selections; a code repository is a Git repository. These are distinct.
 
 ## More
 

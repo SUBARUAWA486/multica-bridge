@@ -42,7 +42,7 @@ cp config.example.json config.local.json
 
 - `localWorkspaceRoot`：需要在上传内容中隐藏的本地项目路径。
 - `toolPayloads`：是否上传工具参数和结果，默认关闭。
-- `projectLabelPrefix`：可选的项目区标签前缀提示。
+- `projectLabelPrefix`：可选的产品标签前缀提示（沿用现有配置名）。
 - `privacy`：可选的邮箱、内网地址过滤，默认关闭。
 - `clientPresence`：默认关闭。要退出 Multica 应用后断开通信，需开启并填写
   实际主进程的绝对路径。关闭窗口不等于退出应用；重开后不补传关闭期间的内容。

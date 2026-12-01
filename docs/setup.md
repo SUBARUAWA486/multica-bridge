@@ -44,7 +44,7 @@ Optional settings can stay at their example values:
 
 - `localWorkspaceRoot`: local project path to mask in uploaded output.
 - `toolPayloads`: include tool arguments/results; defaults to false.
-- `projectLabelPrefix`: optional hint for your workspace's project-label convention.
+- `projectLabelPrefix`: optional hint for your workspace's product-label convention (legacy config name).
 - `privacy`: opt-in email/private-address masking; defaults to false.
 - `clientPresence`: defaults to disabled. To disconnect on Multica exit, enable
   it and supply the actual absolute main executable paths. Closing a window is
