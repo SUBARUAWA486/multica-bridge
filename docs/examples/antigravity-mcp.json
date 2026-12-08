@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "multica-bridge": {
+      "command": "/absolute/path/to/node",
+      "args": [
+        "--disable-warning=ExperimentalWarning",
+        "/absolute/path/to/multica-bridge/src/mcp.mjs"
+      ],
+      "env": {
+        "MULTICA_BRIDGE_CONFIG": "/absolute/path/to/private/antigravity-bridge.json"
+      }
+    }
+  }
+}

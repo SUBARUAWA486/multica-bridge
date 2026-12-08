@@ -7,7 +7,7 @@ import { bindingFile, getBindings, summary } from './bindings.mjs';
 import { ensureProfiles, listProfiles, getProfile, saveProfile, setDefaultProfile } from './profiles.mjs';
 import { getTask, taskForThread, taskSummary, prepareTask } from './tasks.mjs';
 import { API, list } from './api.mjs';
-import { submit, waitOperation, operation } from './operations.mjs';
+import { submitWhenReady, waitOperation, operation } from './operations.mjs';
 import { blocked } from './fences.mjs';
 
 export function status(c) {
@@ -15,7 +15,7 @@ export function status(c) {
   const registry = readJson(path.join(c.stateDir, 'remote-registry.json'), {});
   return { serverUrl: c.serverUrl, workspace: c.workspaceSlug,
     apiAccess: { projectDir, configFile, clientModule: path.join(projectDir, 'src/api.mjs'), guidance: '使用 loadConfig() + new API(config).request(method, endpoint, body)；凭据由 API 内部加载，勿打印。MCP 缺少功能不需要申请应用控制权限。' },
-    mode: 'current_chat', strictSyncControlsAvailable: true,
+    mode: 'current_chat', sourceClient: c.sourceClient ?? 'codex', strictSyncControlsAvailable: true,
     defaultProfile: readJson(path.join(c.stateDir, 'settings.json'), {}).defaultProfile ?? c.defaultProfile ?? 'general', sharedRuntimeId: registry.runtimeId, registryError: registry.lastError ?? null,
     profiles: listProfiles(c).map(p => ({ key: p.key, name: p.versions.at(-1).settings.name, version: p.versions.at(-1).version, remote: registry.agents?.[p.key] })),
     autoDiscover: c.autoDiscover, toolPayloads: c.toolPayloads,
@@ -25,7 +25,7 @@ export function status(c) {
 }
 export async function syncControl(c, args) {
   if (args.issue) await prepareTask(c, { key: args.key, issue: args.issue, status_source: args.status_source, resources: args.resources, publish_results: args.publish_results });
-  const op = submit(c, args); start(c);
+  const op = await submitWhenReady(c, args); start(c);
   return waitOperation(c, op.requestId);
 }
 export async function syncStatus(c, id, verifyRemote = false) {

@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { readJson, writeJson, acquireLock } from './storage.mjs';
+import { readJson, writeJson, acquireLock, retryLockBusy } from './storage.mjs';
 import { threadMetadata } from './source.mjs';
+import { antigravityBoundary } from './antigravity.mjs';
 import { moveToPresent } from './windows.mjs';
 import { bind, bindingFile, summary } from './bindings.mjs';
 import { getTask, threadTaskFile, taskForThread } from './tasks.mjs';
@@ -40,6 +41,11 @@ export function submit(c, args) {
     return op;
   } finally { release(); }
 }
+// A separate daemon can briefly hold the queue lock while an MCP request arrives.
+export function submitWhenReady(c, args, timeoutMs = 2000) {
+  return retryLockBusy(() => submit(c, args), timeoutMs);
+}
+
 export async function waitOperation(c, id, timeoutMs = 15000) {
   const until = Date.now() + timeoutMs;
   do {
@@ -117,14 +123,14 @@ export class Operations {
       if (b.unsettledActive) throw Object.assign(new Error('Waiting for Multica to settle the previous run.'), { suspended: true });
       await this.engine.ensureRemote(b);
       // Start boundary is the daemon-confirmed EOF, never the original request.
-      moveToPresent(b); b.enabled = true; b.syncMode = 'active';
+      antigravityBoundary(c, b); moveToPresent(b); b.enabled = true; b.syncMode = 'active';
       b.turnId = `window-${b.generation}-${randomUUID()}`; b.clientSuspended = false;
     } else if (op.action === 'pause') {
-      moveToPresent(b); b.enabled = false; b.syncMode = 'paused';
+      antigravityBoundary(c, b); moveToPresent(b); b.enabled = false; b.syncMode = 'paused';
     }
     this.engine.save(b);
     return { ...summary(c, b), localStopped: !b.enabled, remoteSettlementPending: Boolean(b.unsettledActive),
-      titleAction: b.enabled ? { threadId: b.id, prefix: 'M-', tool: 'codex_app.set_thread_title', guidance: '保留 Codex 原标题，仅在开头没有 M- 时添加。暂停后保留；使用原生标题工具，不修改数据库。' } : undefined,
+      titleAction: b.enabled && b.client !== 'antigravity' ? { threadId: b.id, prefix: 'M-', tool: 'codex_app.set_thread_title', guidance: '保留 Codex 原标题，仅在开头没有 M- 时添加。暂停后保留；使用原生标题工具，不修改数据库。' } : undefined,
       boundary: { offset: b.offset, at: b.windowStartedAt }, guidance: !b.enabled ? 'Local sending is stopped; subsequent output stays local.' : 'Only output after this confirmed boundary is eligible.' };
   }
   async tick() {

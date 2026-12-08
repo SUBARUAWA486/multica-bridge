@@ -5,12 +5,22 @@ import { readJson } from './storage.mjs';
 
 export const projectDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const configFile = process.env.MULTICA_BRIDGE_CONFIG || path.join(projectDir, 'config.local.json');
-export function loadConfig() {
-  const c = readJson(configFile);
-  for (const k of ['serverUrl', 'workspaceId', 'workspaceSlug', 'profilePath', 'stateDir', 'codexHome']) {
+export function loadConfig(file = configFile) {
+  const c = readJson(file);
+  for (const k of ['serverUrl', 'workspaceId', 'workspaceSlug', 'profilePath', 'stateDir']) {
     if (typeof c[k] !== 'string' || !c[k]) throw new Error(`Missing configuration: ${k}`);
   }
+  if (!['codex', 'antigravity'].includes(c.sourceClient ?? 'codex')) throw new Error('Invalid sourceClient.');
+  const sourceHome = c.sourceClient === 'antigravity' ? 'antigravityHome' : 'codexHome';
+  if (typeof c[sourceHome] !== 'string' || !path.isAbsolute(c[sourceHome])) throw new Error(`${sourceHome} must be an absolute directory path.`);
+  for (const key of ['profilePath', 'stateDir', 'localWorkspaceRoot']) {
+    if (c[key] !== undefined && (typeof c[key] !== 'string' || !path.isAbsolute(c[key]))) throw new Error(`${key} must be an absolute path.`);
+  }
+  for (const key of ['pollMs', 'retryLimit']) {
+    if (c[key] !== undefined && (!Number.isSafeInteger(c[key]) || c[key] <= 0)) throw new Error(`${key} must be a positive safe integer.`);
+  }
   if (c.projectLabelPrefix !== undefined && (typeof c.projectLabelPrefix !== 'string' || c.projectLabelPrefix.length > 40)) throw new Error('projectLabelPrefix must be a string of at most 40 characters.');
+  draftPolicy(c);
   const u = new URL(c.serverUrl);
   if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) throw new Error('Invalid serverUrl.');
   if (c.clientPresence?.enabled && (!Array.isArray(c.clientPresence.executables) || !c.clientPresence.executables.length || c.clientPresence.executables.some(p => typeof p !== 'string' || !path.isAbsolute(p)))) throw new Error('clientPresence.executables must contain absolute Multica main executable paths.');
@@ -21,3 +31,14 @@ export function loadConfig() {
 }
 export function configPaths(c) { return { bindings: path.join(c.stateDir, 'bindings'), lock: path.join(c.stateDir, 'daemon.lock'), health: path.join(c.stateDir, 'health.json'), stop: path.join(c.stateDir, 'stop'), log: path.join(c.stateDir, 'daemon.log') }; }
 export const defaultCodexHome = path.join(homedir(), '.codex');
+
+export const draftDefaults = Object.freeze({ status: 'backlog', priority: 'medium', labelNames: Object.freeze([]) });
+export function draftPolicy(config) {
+  if (config.draftTask !== undefined && (!config.draftTask || typeof config.draftTask !== 'object' || Array.isArray(config.draftTask))) throw new Error('draftTask must be an object.');
+  if (Object.keys(config.draftTask ?? {}).some(key => !Object.hasOwn(draftDefaults, key))) throw new Error('Unknown draftTask setting.');
+  const policy = { ...draftDefaults, ...config.draftTask };
+  if (typeof policy.status !== 'string' || !policy.status.trim()) throw new Error('draftTask.status must be a nonempty status key.');
+  if (!['urgent', 'high', 'medium', 'low', 'none'].includes(policy.priority)) throw new Error('Invalid draftTask.priority.');
+  if (!Array.isArray(policy.labelNames) || policy.labelNames.some(name => typeof name !== 'string' || !name.trim()) || new Set(policy.labelNames).size !== policy.labelNames.length) throw new Error('draftTask.labelNames must contain unique nonempty label names.');
+  return policy;
+}

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { antigravityMetadata, convertAntigravityEvent } from './antigravity.mjs';
 import { publicText, publicValue } from './privacy.mjs';
 
 function isInternalThread(row) {
@@ -14,6 +15,7 @@ function metadataColumns(db) {
 }
 
 export function threadMetadata(c, threadId) {
+  if (c.sourceClient === 'antigravity') return antigravityMetadata(c, threadId);
   const db = new DatabaseSync(path.join(c.codexHome, 'state_5.sqlite'), { readOnly: true });
   try {
     const fields = metadataColumns(db);
@@ -100,7 +102,7 @@ export function readSourceBatch(binding, options) {
   for (const line of buf.subarray(start, Math.max(start, last)).toString('utf8').split('\n').filter(Boolean)) {
     const j = JSON.parse(line), p = j.payload ?? {};
     if (j.type === 'event_msg' && p.type === 'task_started') captureTurn = p.turn_id;
-    const e = convertRecord(j, options);
+    const e = binding.client === 'antigravity' ? convertAntigravityEvent(j, options) : convertRecord(j, options);
     if (!e) continue;
     e.turnId ??= p.turn_id ?? p.internal_chat_message_metadata_passthrough?.turn_id ?? captureTurn;
     if (!binding.skipBefore || Date.parse(e.at) >= Date.parse(binding.skipBefore)) events.push(e);

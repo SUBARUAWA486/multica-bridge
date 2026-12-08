@@ -9,6 +9,7 @@ import { workflow, mcpInstructions } from './workflow.mjs';
 import { readJson } from './storage.mjs';
 import path from 'node:path';
 import { operation } from './operations.mjs';
+import { previewDraft, createDraft } from './drafts.mjs';
 
 const server = new McpServer({ name: 'multica-bridge', version: readJson(path.join(projectDir, 'package.json')).version }, { instructions: mcpInstructions });
 function tool(name, description, schema, fn, readOnlyHint = false, needsConfig = true) {
@@ -24,11 +25,19 @@ const controls = { thread_id: z.string().uuid(), request_id: z.string().uuid().o
 tool('get_status', '查看 bridge 目标、连接及绑定状态，不返回凭据或任务交接提示。', {}, c => status(c), true);
 tool('get_workflow', '简短说明当前聊天同步的用法及边界，无需每轮重复读取。', {}, () => workflow, true, false);
 tool('get_task_options', '按需查询当前工作区可用状态、项目、标签或成员。负责人使用 user_id；项目工作流可能限制状态，最终以创建接口校验为准。创建时一次建议平台项目归属、全部涉及产品标签（可多选）及任务性质标签；产品标签提示不替代完整列表。不返回邮箱或凭据。', { kind: z.enum(['statuses', 'projects', 'labels', 'members']) }, (c, a) => taskOptions(c, a.kind), true);
+tool('preview_draft_task', '生成草稿任务预览，不创建平台任务。用于尚需调研的需求；从用户上下文提取指派人，未提供则省略 assignee_id 以使用自己。用户明确指定的字段覆盖配置默认值。缺少标签返回 needs_labels 及缺失名称；向用户建议创建，等待用户同意后处理并重新预览，不自动创建。', {
+  key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), title: z.string().min(1).max(500), summary: z.string().min(1), notes: z.string().optional(),
+  assignee_id: z.string().uuid().optional(), project_id: z.string().uuid().nullable().optional(), status: z.string().min(1).optional(),
+  priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional(), label_ids: z.array(z.string().uuid()).optional()
+}, (c, a) => previewDraft(c, a));
+tool('create_draft_task', '用户确认完整预览后创建草稿任务，仅提交已保存的预览。修改后需重新预览；相同 key 重试不重复创建，不关联聊天、不启动同步或 agent。', {
+  key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), preview_id: z.string().uuid(), confirmed: z.literal(true)
+}, (c, a) => createDraft(c, a));
 tool('prepare_task', '创建或关联任务，不启动同步。parent_key 创建子任务；issue_id 关联已有任务。相同 key 返回原任务、不覆盖属性；返回初始化属性及警告。创建前遵守 get_workflow 的标签选择与描述规则。', {
   key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), parent_key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/).optional().describe('创建子任务时指定已确认的顶层父任务 key；子任务不绑定 Chat，不启动 agent。'), issue_id: z.string().uuid().optional(), issue: issue.optional(),
   resources, status_source: statusSource, profile_key: z.string().optional(), publish_results: z.boolean().default(false)
 }, (c, a) => prepareTask(c, a));
-tool('connect_current', '将当前聊天绑定顶层任务；issue 可同时创建任务，否则使用已有 key。thread_id 必须来自当前聊天。confirmed 后的输出才进入同步窗口；pending 用 get_operation 查询。子任务绑定会被拒绝。', {
+tool('connect_current', '将当前聊天绑定顶层任务；issue 可同时创建任务，否则使用已有 key。thread_id 必须来自当前聊天；Antigravity 使用官方 Hook 提供的 conversationId。confirmed 后的输出才进入同步窗口；pending 用 get_operation 查询。子任务绑定会被拒绝。', {
   ...controls, key: z.string(), issue: issue.optional(), resources, status_source: statusSource, publish_results: z.boolean().default(false)
 }, (c, a) => syncControl(c, { ...a, action: 'connect' }));
 tool('pause_sync', '第一动作调用，然后等待 confirmed，才可输出私密内容。停止本地后续发送并丢弃未发队列，不停止 Codex。pending 不等于成功；已发送/在途旧请求不能撤回。Multica 关闭时也可确认本地停止，远端旧片段可能待结算。', controls, (c, a) => syncControl(c, { ...a, action: 'pause' }));
@@ -41,9 +50,9 @@ tool('update_task', '用 key 更新指定任务或子任务字段，使用版本
   key: z.string(), status_source: statusSource, fields: z.object({ title: z.string().optional(), description: z.string().optional(), status: z.string().optional(), priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional().describe('只有用户明确指定时才修改优先级。'), project_id: z.string().uuid().nullable().optional() }).strict()
 }, (c, a) => updateTask(c, a.key, a.fields, undefined, { statusSource: a.status_source }));
 tool('start_bridge', '启动本地传输后台；不自动发现工作区聊天，不启动模型。', {}, c => start(c));
-tool('get_profile', '按需查看镜像身份配置；不需要执行模型重新加载，不改变原生 Codex 设置。', { key: z.string(), version: z.number().int().positive().optional() }, (c, a) => getProfile(c, a.key, a.version), true);
+tool('get_profile', '按需查看镜像身份配置；不需要执行模型重新加载，不改变客户端模型、推理强度或技能加载。', { key: z.string(), version: z.number().int().positive().optional() }, (c, a) => getProfile(c, a.key, a.version), true);
 tool('save_profile', '管理镜像身份配置，使用版本保护；不会切换当前模型或新建执行聊天。', {
   key: z.string(), expected_version: z.number().int().positive().optional(), make_default: z.boolean().default(false),
-  settings: z.object({ name: z.string().min(1).max(100).optional(), description: z.string().max(180).optional(), instructions: z.string().max(50000).optional(), model: z.string().max(100).optional(), effort: z.string().max(50).optional(), skillPaths: z.array(z.string()).optional() })
+  settings: z.object({ name: z.string().min(1).max(100).optional(), description: z.string().max(180).optional(), instructions: z.string().max(50000).optional() }).strict()
 }, (c, a) => manageProfile(c, a.key, a.settings, a.expected_version, a.make_default));
 await server.connect(new StdioServerTransport());

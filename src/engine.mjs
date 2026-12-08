@@ -31,7 +31,8 @@ export class Engine {
     r.agentId = await this.registry.ensureAgent(b.profileKey); this.save(b);
     if (!r.sessionId) {
       const task = taskForThread(this.c, b.id);
-      const title = r.sessionTitle ?? (task ? `${task.identifier} · ${task.title ?? 'Codex 对话'}` : `Codex 镜像 ${b.id}`);
+      const client = b.client === 'antigravity' ? 'Antigravity' : 'Codex';
+      const title = r.sessionTitle ?? (task ? `${task.identifier} · ${task.title ?? `${client} 对话`}` : `${client} 镜像 ${b.id}`);
       r.sessionTitle = title;
       r.sessionCreation ??= r.sessionAttempted ? 'unknown' : 'not_sent';
       if (r.sessionCreation === 'unknown') {
@@ -56,7 +57,7 @@ export class Engine {
     const task = taskForThread(this.c, b.id);
     if (task && b.linkedSession !== r.sessionId) {
       const url = `${this.c.serverUrl}/${this.c.workspaceSlug}/chat?session=${r.sessionId}`;
-      await postTaskComment(this.c, { request: (...args) => this.request(...args) }, task, `[执行对话（实时镜像）](${url})\n\n工作交流在当前 Codex 聊天中进行。`, `link:${b.id}:${r.sessionId}`);
+      await postTaskComment(this.c, { request: (...args) => this.request(...args) }, task, `[执行对话（实时镜像）](${url})\n\n工作交流在当前 ${b.client === 'antigravity' ? 'Antigravity' : 'Codex'} 聊天中进行。`, `link:${b.id}:${r.sessionId}`);
       b.linkedSession = r.sessionId; b.taskKey = task.key; this.save(b);
     }
   }
@@ -134,7 +135,7 @@ export class Engine {
       b.turnId = e.turnId || e.key; return;
     }
     if (e.kind === 'configuration') { b.observed = { model: e.model, effort: e.effort, at: e.at }; return; }
-    if (e.kind === 'end') { await this.complete(b, e.error ? `Codex 执行失败：${e.error}` : e.interrupted ? 'Codex 回合已中断。' : ''); return; }
+    if (e.kind === 'end') { const client = b.client === 'antigravity' ? 'Antigravity' : 'Codex'; await this.complete(b, e.error ? `${client} 执行失败：${e.error}` : e.interrupted ? `${client} 回合已中断。` : ''); return; }
     const a = await this.ensureActive(b, e);
     // The actual user message is already the top-level chat message; do not duplicate it in the transcript.
     if (e.kind === 'user' && (a.inputKey === e.key || (!a.inputKey && a.input === e.text))) return;

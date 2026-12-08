@@ -1,0 +1,27 @@
+{
+  "serverUrl": "https://multica.example.com",
+  "workspaceId": "00000000-0000-4000-8000-000000000001",
+  "workspaceSlug": "example-workspace",
+  "profilePath": "/absolute/path/to/multica/profile/config.json",
+  "stateDir": "/absolute/path/to/private/antigravity-bridge-state",
+  "privacy": {
+    "redactInternalAddresses": false,
+    "redactEmails": false
+  },
+  "toolPayloads": false,
+  "pollMs": 500,
+  "retryLimit": 10,
+  "clientPresence": {
+    "enabled": false,
+    "executables": []
+  },
+  "localWorkspaceRoot": "/absolute/path/to/workspace",
+  "projectLabelPrefix": "",
+  "draftTask": {
+    "status": "backlog",
+    "priority": "medium",
+    "labelNames": []
+  },
+  "sourceClient": "antigravity",
+  "antigravityHome": "/absolute/path/to/antigravity-app-data"
+}

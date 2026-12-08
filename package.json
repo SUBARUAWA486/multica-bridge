@@ -1,6 +1,6 @@
 {
   "name": "multica-bridge",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -27,6 +27,7 @@
     "docs/",
     "licenses/",
     "README.md",
+    "INSTALL.md",
     "README.zh-CN.md",
     "LICENSE",
     "NOTICE",

@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { Engine } from '../src/engine.mjs';
 import { bindingFile, retireBinding } from '../src/bindings.mjs';
-import { Operations, submit, operation, waitOperation } from '../src/operations.mjs';
+import { Operations, submit, submitWhenReady, operation, waitOperation } from '../src/operations.mjs';
 import { blocked } from '../src/fences.mjs';
 import { ensureProfiles } from '../src/profiles.mjs';
 import { readJson, writeJson, acquireLock } from '../src/storage.mjs';
@@ -180,4 +180,101 @@ test('a pending parent validation can still be paused without committing an asso
   const pause = submit(f.c, { thread_id: f.id, action: 'pause' }); await f.pump();
   assert.equal(operation(f.c, connect.requestId).status, 'superseded'); assert.equal(operation(f.c, pause.requestId).status, 'confirmed');
   assert.equal(f.sessions, 0);
+});
+
+async function antigravityFixture(t) {
+  const { captureAntigravity } = await import('../src/antigravity.mjs');
+  const f = fixture(t); f.c.sourceClient = 'antigravity'; f.c.antigravityHome = path.join(f.c.codexHome, 'antigravity');
+  const logs = path.join(f.c.antigravityHome, 'brain', f.id, '.system_generated', 'logs'); fs.mkdirSync(logs, { recursive: true });
+  const transcriptPath = path.join(logs, 'transcript.jsonl'); fs.writeFileSync(transcriptPath, '');
+  const hook = (hookEventName, extra = {}) => captureAntigravity(f.c, { conversationId: f.id, transcriptPath, cwd: '/ordinary-project', modelName: 'fixture-model', hookEventName, ...extra });
+  const raw = (row) => fs.appendFileSync(transcriptPath, JSON.stringify({ created_at: new Date().toISOString(), ...row }) + '\n');
+  hook('SessionStart');
+  return { ...f, get sessions() { return f.sessions; }, hook, raw, transcriptPath };
+}
+test('Antigravity capture shares confirmed windows, tool correlation and original Chat across pause/resume', async t => {
+  const f = await antigravityFixture(t);
+  f.raw({ type: 'PLANNER_RESPONSE', source: 'MODEL', status: 'DONE', content: 'PRIVATE_HISTORY', thinking: 'PRIVATE_REASONING' });
+  const connected = await f.control('connect');
+  assert.equal(connected.result.client, 'antigravity'); assert.equal(connected.result.titleAction, undefined);
+  f.hook('PreInvocation', { invocationNum: 0, lastUserInput: 'PRIVATE_PROMPT' });
+  f.hook('PreToolUse', { stepIdx: 2, toolCall: { id: 'tool-1', name: 'run_command', args: { CommandLine: 'pwd' } } });
+  f.raw({ type: 'GENERIC', source: 'MODEL', status: 'DONE', step_index: 2, content: 'public tool result' });
+  f.hook('PostToolUse', { stepIdx: 2, toolCall: { id: 'tool-1', name: 'run_command' } });
+  f.raw({ type: 'PLANNER_RESPONSE', source: 'MODEL', status: 'DONE', content: 'public answer one', thinking: 'PRIVATE_REASONING' });
+  f.hook('PostInvocation'); f.hook('Stop', { fullyIdle: true }); await f.tick();
+  await f.control('pause');
+  f.hook('PreInvocation', { invocationNum: 0 });
+  f.raw({ type: 'PLANNER_RESPONSE', source: 'MODEL', status: 'DONE', content: 'PRIVATE_PAUSED' }); f.hook('Stop');
+  const resumed = await f.control('resume'); assert.equal(resumed.result.sessionId, connected.result.sessionId);
+  f.hook('PreInvocation', { invocationNum: 0 });
+  f.hook('PreToolUse', { stepIdx: 9, toolCall: { id: 'control', name: 'call_mcp_tool', args: { ServerName: 'multica-bridge', ToolName: 'get_status', Arguments: { text: 'PRIVATE_CONTROL' } } } });
+  f.hook('PostToolUse', { stepIdx: 9, toolCall: { id: 'control' } });
+  f.raw({ type: 'PLANNER_RESPONSE', source: 'MODEL', status: 'DONE', content: 'public answer two' });
+  f.hook('Stop', { fullyIdle: true }); await f.tick();
+  assert.deepEqual(f.outputs, ['public answer one', 'public answer two']); assert.equal(f.sessions, 1);
+  assert.ok(f.rows.some(row => row.call_id === 'tool-1' && row.output === 'public tool result'));
+  assert.equal(JSON.stringify(f.requests).includes('PRIVATE_'), false);
+});
+test('Antigravity rejects foreign paths and subagents; unbound hooks never parse transcript contents', async t => {
+  const { captureAntigravity } = await import('../src/antigravity.mjs');
+  const f = await antigravityFixture(t);
+  fs.writeFileSync(f.transcriptPath, 'PRIVATE_NOT_JSON\n');
+  assert.doesNotThrow(() => f.hook('PostInvocation'));
+  assert.throws(() => f.hook('SessionStart', { parentConversationId: randomUUID() }), /subagent/);
+  assert.throws(() => f.hook('SessionStart', { transcriptPath: path.join(f.c.antigravityHome, 'other.jsonl') }), /outside/);
+  assert.equal(fs.readFileSync(path.join(f.c.stateDir, 'antigravity', f.id + '.jsonl'), 'utf8'), '');
+  await f.control('connect');
+  f.hook('PreInvocation', { invocationNum: 0 });
+  fs.writeFileSync(f.transcriptPath, '');
+  assert.throws(() => f.hook('PostInvocation'), /Source changed or truncated/);
+  assert.throws(() => captureAntigravity({ ...f.c, sourceClient: 'codex' }, {}), /requires an Antigravity/);
+});
+test('Antigravity late private records and orphaned tool completions are dropped after resume', async t => {
+  const f = await antigravityFixture(t);
+  await f.control('connect'); f.hook('PreInvocation', { invocationNum: 0 });
+  f.hook('PreToolUse', { stepIdx: 4, toolCall: { id: 'private-call', name: 'run_command', args: {} } });
+  await f.control('pause'); await f.control('resume');
+  f.raw({ created_at: '2000-01-01T00:00:00Z', type: 'PLANNER_RESPONSE', source: 'MODEL', status: 'DONE', content: 'PRIVATE_LATE' });
+  f.raw({ type: 'GENERIC', source: 'MODEL', status: 'DONE', step_index: 4, content: 'PRIVATE_ORPHAN_RESULT' });
+  f.hook('PostToolUse', { stepIdx: 4, toolCall: { id: 'private-call', name: 'run_command' } });
+  f.raw({ type: 'PLANNER_RESPONSE', source: 'MODEL', status: 'DONE', content: 'public resumed answer' });
+  f.hook('Stop'); await f.tick();
+  assert.deepEqual(f.outputs, ['public resumed answer']); assert.equal(JSON.stringify(f.requests).includes('PRIVATE_'), false);
+});
+
+test('Antigravity event journal repairs a partial committed append exactly once after hook restart', async t => {
+  const f = await antigravityFixture(t); await f.control('connect');
+  const file = path.join(f.c.stateDir, 'antigravity', f.id + '.json'), journal = path.join(f.c.stateDir, 'antigravity', f.id + '.jsonl');
+  const state = readJson(file), data = JSON.stringify({ type: 'antigravity_event', timestamp: new Date().toISOString(), payload: { kind: 'begin', turnId: 'recovered' } }) + '\n';
+  const offset = fs.statSync(journal).size;
+  state.append = { offset, data }; writeJson(file, state);
+  fs.appendFileSync(journal, data.slice(0, 37));
+  f.hook('PostInvocation'); f.hook('PostInvocation');
+  assert.equal(fs.readFileSync(journal, 'utf8').slice(offset), data);
+  assert.equal(readJson(file).append, undefined);
+});
+test('Antigravity drains large transcripts before Stop and preserves tool failures without a result row', async t => {
+  const f = await antigravityFixture(t); await f.control('connect');
+  f.hook('PreInvocation', { invocationNum: 0 });
+  f.hook('PreToolUse', { stepIdx: 2, toolCall: { id: 'failed', name: 'run_command', args: {} } });
+  f.hook('PostToolUse', { stepIdx: 2, toolCall: { id: 'failed' }, error: 'command failed' });
+  const ignored = JSON.stringify({ type: 'SYSTEM', content: 'x'.repeat(8192) }) + '\n';
+  fs.appendFileSync(f.transcriptPath, ignored.repeat(300));
+  f.raw({ type: 'PLANNER_RESPONSE', source: 'MODEL', status: 'DONE', content: 'answer after large log' });
+  f.hook('Stop'); await f.tick();
+  assert.deepEqual(f.outputs, ['answer after large log']);
+  assert.ok(f.rows.some(row => row.call_id === 'failed' && row.output?.includes('工具执行失败：command failed')));
+});
+
+test('MCP submission waits asynchronously for daemon queue contention and preserves validation failures', async t => {
+  const f = fixture(t);
+  const release = acquireLock(path.join(f.c.stateDir, 'operation-queue.lock'));
+  const timer = setTimeout(release, 40); t.after(() => { clearTimeout(timer); release(); });
+  const op = await submitWhenReady(f.c, { thread_id: f.id, key: 'work', action: 'connect' });
+  await f.pump(); assert.equal(operation(f.c, op.requestId).status, 'confirmed');
+  await assert.rejects(submitWhenReady(f.c, { thread_id: f.id, action: 'invalid' }), /Unknown sync operation/);
+  const held = acquireLock(path.join(f.c.stateDir, 'operation-queue.lock'));
+  try { await assert.rejects(submitWhenReady(f.c, { thread_id: f.id, action: 'pause' }, 25), error => error.code === 'BRIDGE_LOCK_BUSY'); }
+  finally { held(); }
 });

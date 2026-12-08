@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { readJson, writeJson } from './storage.mjs';
 import { getProfile, listProfiles } from './profiles.mjs';
 import { list } from './api.mjs';
@@ -9,6 +9,9 @@ import { projectDir } from './config.mjs';
 const version = readJson(path.join(projectDir, 'package.json')).version;
 
 // Only the bridge daemon writes remote-registry.json. Management tools write desired profiles.
+// Multica's existing transport type; this does not select or launch a model.
+const MIRROR_TRANSPORT_TYPE = 'codex';
+
 export class Registry {
   constructor(c, api) {
     this.c = c; this.api = api; this.file = path.join(c.stateDir, 'remote-registry.json');
@@ -16,11 +19,11 @@ export class Registry {
   }
   save() { writeJson(this.file, this.data); }
   async ensureRuntime() {
-    const d = this.data;
+    const d = this.data, client = this.c.sourceClient === 'antigravity' ? 'Antigravity' : 'Codex';
     if (!d.registered) {
       const result = await this.api.request('POST', '/api/daemon/register', {
-        workspace_id: this.c.workspaceId, daemon_id: `codex-mirror-${d.installationId}`, device_name: 'Codex bridge', cli_version: `multica-bridge/${version}`,
-        runtimes: [{ name: 'Codex Mirror (no model)', type: 'codex', version: `event-bridge/${version}`, status: 'online' }] });
+        workspace_id: this.c.workspaceId, daemon_id: `${this.c.sourceClient ?? 'codex'}-mirror-${d.installationId}`, device_name: `${client} bridge`, cli_version: `multica-bridge/${version}`,
+        runtimes: [{ name: `${client} Mirror (no model)`, type: MIRROR_TRANSPORT_TYPE, version: `event-bridge/${version}`, status: 'online' }] });
       d.runtimeId = result.runtimes[0].id; d.registered = true; this.save();
     }
     if (!d.heartbeatAt || Date.now() - d.heartbeatAt > 12000) {
@@ -30,9 +33,11 @@ export class Registry {
   }
   async ensureAgent(key) {
     const runtimeId = await this.ensureRuntime(), profile = getProfile(this.c, key), d = this.data;
+    const client = this.c.sourceClient === 'antigravity' ? 'Antigravity' : 'Codex';
     const marker = `[multica-bridge:${d.installationId}:${key}]`;
-    const body = { name: publicText(`Codex 镜像 · ${profile.settings.name}`, this.c), description: publicText(`${profile.settings.description} · 配置 v${profile.version}`, this.c).slice(0, 255),
-      instructions: publicText(`${marker}\n镜像身份：由手动 Codex 执行，桥接不启动模型；此处配置不会自动改变 Codex。\n配置版本：${profile.version}\n\n${profile.settings.instructions}`, this.c),
+    const identity = createHash('sha256').update(`${d.installationId}:${key}`).digest('hex').slice(0, 12);
+    const body = { name: publicText(`${client} 镜像 · ${profile.settings.name} · ${identity}`, this.c), description: publicText(`${profile.settings.description} · 配置 v${profile.version}`, this.c).slice(0, 255),
+      instructions: publicText(`${marker}\n镜像身份：由手动 ${client} 执行，桥接不启动模型；此处配置不会自动改变 ${client}。\n配置版本：${profile.version}\n\n${profile.settings.instructions}`, this.c),
       runtime_id: runtimeId, max_concurrent_tasks: 50 };
     let remote = d.agents[key];
     if (!remote) {

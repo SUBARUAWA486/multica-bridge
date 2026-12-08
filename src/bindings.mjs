@@ -34,7 +34,7 @@ export function retireBinding(c, b) {
   writeJson(bindingFile(c, b.id), b); return true;
 }
 export function summary(c, b) {
-  return { threadId: b.id, cwd: b.cwd, enabled: b.enabled, paused: b.paused ?? false,
+  return { threadId: b.id, client: b.client ?? 'codex', cwd: b.cwd, enabled: b.enabled, paused: b.paused ?? false,
     protocol: b.protocol ?? 'legacy', generation: b.generation ?? 0, syncMode: b.syncMode,
     sourceReadAt: b.sourceReadAt, lastServerAckAt: b.lastServerAckAt, filteredEvents: b.filteredEvents ?? 0,
     queuedEvents: b.pending.length, rows: b.rows, turns: b.turns, activeTaskId: b.active?.taskId,

@@ -77,3 +77,11 @@ Historical incomplete PEM fixtures have exact exemptions so no history rewrite
 is needed. Paths/private addresses in synthetic tests keep their existing separate
 presentation-data exceptions. Never exempt a real credential: revoke it and decide
 how to clean affected history before publication.
+
+## Antigravity adapter tests
+
+`npm test` includes an isolated Hooks → official MCP client → independent daemon → local HTTP fixture integration in `test/antigravity-integration.test.mjs`. It never starts an Antigravity model or contacts the configured production server. Operation tests cover unbound capture, path/subagent rejection, late private rows, orphaned tools and Chat reuse. Native transcript compatibility and application display still require an explicit disposable-session check in the installed client.
+
+Regression coverage also includes cross-process hook-lock contention and bounded
+retry, non-idle Stop with late tool output in the same mirror run, and draft
+previews that omit a platform project or resolve it directly without list pagination.

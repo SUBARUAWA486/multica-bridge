@@ -64,3 +64,15 @@ and allow multiple selections; a code repository is a Git repository. These are 
   OpenAI or Index Labs. [Attribution](NOTICE) · [Sources](docs/provenance.md) · [License review](docs/compliance.md)
 
 Experimental source release; npm publication is intentionally disabled.
+
+## Draft tasks
+
+For requests that still need research, use `preview_draft_task` with a stable task `key`, short `title`, `summary`, and optional `notes`. Resolve an explicitly named assignee from the user’s context with `get_task_options`; otherwise omit `assignee_id` to use the logged-in user. Show the full preview, then pass its `key` and `preview_id` with `confirmed: true` to `create_draft_task` only after user confirmation. Edits require a new preview. Creation does not bind a chat, start sync, or dispatch an agent. Retries use the same key.
+
+`draftTask` in the config example controls the default status key, priority and label names: Backlog, medium, no labels. Set `draftTask.labelNames` to the existing labels used by your team. No platform project is inferred. Explicit input overrides defaults; `label_ids: []` clears labels. IDs are resolved from current workspace options, never hard-coded. Missing labels return `needs_labels` with all missing names: tell the user and suggest creating them, wait for agreement, then re-preview after creation. Ambiguous or incomplete options stop preview. The creator remains the authenticated platform identity. Ordinary `prepare_task` behavior is unchanged.
+
+## Antigravity
+
+Task tools and explicit execution mirroring also support Antigravity through stdio MCP and official command hooks. Use a separate configuration/state directory and follow the [Antigravity setup guide](docs/antigravity.md). Codex remains the default source client.
+
+Mirror profiles configure only platform display name, description, and mirror instructions. They do not load skills or change the client model. Status reports observed model/effort only. Final-reply comments remain an optional parent-task choice, reused without per-turn prompts.

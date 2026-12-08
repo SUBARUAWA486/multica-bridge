@@ -101,3 +101,26 @@ API readback confirms stored data, not page rendering or another client's receip
 Visibility and retention are ultimately controlled by the configured server.
 See SECURITY.md for operational limits and docs/testing.md for regression and
 development-only integration procedures.
+
+## Draft initialization
+
+`drafts.mjs` resolves configurable defaults and explicit choices against current workspace options, saves a private immutable preview snapshot under `stateDir/drafts`, and returns a preview ID. A per-key lock fences preview replacement and confirmed creation. Creation accepts only the current preview ID and explicit confirmation, then delegates to `prepareTask` for durable unknown-outcome protection and attribute verification. It does not connect a Chat or invoke transport operations. Preview state is retained for idempotent retries. Policy is shared through `workflow.mjs`; configuration validation and defaults live in `config.mjs`.
+
+## Antigravity source adapter
+
+`antigravity.mjs` consumes official command-hook metadata and normalizes visible transcript responses/correlated tool records into a private event journal. Unbound hooks checkpoint file metadata without reading bodies. The adapter owns source validation, capture cursors and recoverable appends; native Codex records remain separate. `source.mjs` selects the adapter by binding client, while `windows.mjs`, operations and client lifecycle retain the shared send fences and confirmed boundaries. An independent configuration/state directory prevents host identities and daemon state from mixing. See [adapter setup and limits](antigravity.md).
+
+## Reliability scope
+
+The bridge is a best-effort collaboration mirror, not an execution coordinator.
+Keep task creation deduplication, explicit preview confirmation, private sync
+boundaries, and valid journal records: failures there can create unwanted business
+data or cross a privacy boundary. Presentation gaps such as late cross-turn tool
+results are accepted instead of adding reconstruction or backfill state machines.
+
+Local lock contention has one bounded retry helper. Application reopen can defer
+its checkpoint to the next daemon tick; pending checkpoints keep upload paused.
+Hook capture errors report diagnostics and preserve the host's default execution
+and permission policy. Draft creation initializes local metadata without starting
+transport. Protocol-specific constants stay in the adapter; team label names
+belong to deployment configuration.

@@ -32,7 +32,11 @@ try {
       writeJson(paths.health, { running: true, pid: process.pid, at: new Date().toISOString(), control, transport: gate.status() });
       await new Promise(resolve => setTimeout(resolve, c.pollMs)); continue;
     }
-    lifecycle.resume();
+    if (!lifecycle.resume()) {
+      // Keep closed-period records fenced until all local boundaries are ready.
+      writeJson(paths.health, { running: true, pid: process.pid, at: new Date().toISOString(), control, transport: gate.status() });
+      await new Promise(resolve => setTimeout(resolve, c.pollMs)); continue;
+    }
     const syncRequest = c.stateDir + '/sync-profiles';
     if (fs.existsSync(syncRequest)) {
       engine.registry.data.paused = false; engine.registry.data.errors = 0; delete engine.registry.data.retryAt; engine.registry.save();

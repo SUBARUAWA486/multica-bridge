@@ -5,7 +5,6 @@
   "profilePath": "/absolute/path/to/multica/profile/config.json",
   "codexHome": "/absolute/path/to/.codex",
   "stateDir": "/absolute/path/to/private/bridge-state",
-  "autoDiscover": false,
   "privacy": {
     "redactInternalAddresses": false,
     "redactEmails": false
@@ -15,9 +14,13 @@
   "retryLimit": 10,
   "clientPresence": {
     "enabled": false,
-    "executables": [],
-    "resumePolicy": "skip"
+    "executables": []
   },
   "localWorkspaceRoot": "/absolute/path/to/workspace",
-  "projectLabelPrefix": ""
+  "projectLabelPrefix": "",
+  "draftTask": {
+    "status": "backlog",
+    "priority": "medium",
+    "labelNames": []
+  }
 }

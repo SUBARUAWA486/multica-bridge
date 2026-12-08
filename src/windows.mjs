@@ -13,6 +13,11 @@ export function scanTurn(source, endOffset = Infinity) {
       for (const line of lines) {
         if (!line) continue;
         const j = JSON.parse(line), p = j.payload;
+        if (j.type === 'antigravity_event') {
+          if (p?.kind === 'begin') { current = p.turnId; active = true; }
+          if (p?.kind === 'end' && p.turnId === current) active = false;
+          continue;
+        }
         if (j.type !== 'event_msg') continue;
         if (p?.type === 'task_started' && p.turn_id) { current = p.turn_id; active = true; }
         if (['task_complete', 'turn_aborted'].includes(p?.type) && (!p.turn_id || p.turn_id === current)) active = false;

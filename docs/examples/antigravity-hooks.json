@@ -1,0 +1,56 @@
+{
+  "multica-bridge": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "\"/absolute/path/to/node\" \"/absolute/path/to/multica-bridge/scripts/antigravity-hook.mjs\" \"/absolute/path/to/private/antigravity-bridge.json\"",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "\"/absolute/path/to/node\" \"/absolute/path/to/multica-bridge/scripts/antigravity-hook.mjs\" \"/absolute/path/to/private/antigravity-bridge.json\"",
+        "timeout": 10
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "\"/absolute/path/to/node\" \"/absolute/path/to/multica-bridge/scripts/antigravity-hook.mjs\" \"/absolute/path/to/private/antigravity-bridge.json\"",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/absolute/path/to/node\" \"/absolute/path/to/multica-bridge/scripts/antigravity-hook.mjs\" \"/absolute/path/to/private/antigravity-bridge.json\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/absolute/path/to/node\" \"/absolute/path/to/multica-bridge/scripts/antigravity-hook.mjs\" \"/absolute/path/to/private/antigravity-bridge.json\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "\"/absolute/path/to/node\" \"/absolute/path/to/multica-bridge/scripts/antigravity-hook.mjs\" \"/absolute/path/to/private/antigravity-bridge.json\"",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -49,6 +49,7 @@ export async function prepareTask(c, a, api = new API(c)) {
   try {
     const existing = readJson(file, null);
     if (existing) {
+      if (a.creation_ref !== undefined && existing.creationRef !== a.creation_ref) throw new Error('Task key belongs to another creation request; inspect the existing task.');
       if (a.parent_key !== undefined && a.parent_key !== existing.parentKey) throw new Error('Task key already belongs to a different parent; use the original key without changing its relationship.');
       if (!existing.issueId) {
         if (!a.issue_id) throw new Error('Issue creation outcome is unknown; inspect Multica and reconcile explicitly with issue_id instead of creating a duplicate.');
@@ -73,7 +74,7 @@ export async function prepareTask(c, a, api = new API(c)) {
     }
     const resources = validateResources(a.resources ?? []), profileKey = a.profile_key ?? 'general';
     const profile = getProfile(c, profileKey);
-    const t = { key: a.key, parentKey: a.parent_key, parentIssueId: parent?.id ?? null, resources, profileKey, profileVersion: profile.version, publishResults: a.publish_results ?? false, createdAt: new Date().toISOString() };
+    const t = { key: a.key, creationRef: a.creation_ref, parentKey: a.parent_key, parentIssueId: parent?.id ?? null, resources, profileKey, profileVersion: profile.version, publishResults: a.publish_results ?? false, createdAt: new Date().toISOString() };
     if (a.issue_id) {
       const issue = await api.request('GET', `/api/issues/${a.issue_id}`);
       t.issueId = issue.id; t.identifier = issue.identifier; t.title = issue.title;

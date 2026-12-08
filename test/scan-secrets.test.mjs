@@ -25,7 +25,7 @@ test('synthetic exemption requires both the exact path and full matched value', 
 
 test('history scan detects deleted secrets on a non-current branch and in commit messages', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-history-test-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
   git('init', '--quiet', '--initial-branch=main');
   git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.invalid');
