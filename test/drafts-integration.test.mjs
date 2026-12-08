@@ -43,7 +43,7 @@ test('synthetic development API integration: official MCP preview, confirmation 
     env: { ...process.env, MULTICA_BRIDGE_CONFIG: config }, stderr: 'pipe' });
   const client = new Client({ name: 'draft-integration', version: '1' });
   t.after(() => client.close()); await client.connect(transport);
-  const previewResult = await client.callTool({ name: 'preview_draft_task', arguments: { key: 'research', title: 'Research', summary: 'Investigate the request.' } });
+  const previewResult = await client.callTool({ name: 'preview_draft_task', arguments: { key: 'research', title: 'Research', summary: 'Investigate the request.', notes: '暂无' } });
   assert.equal(previewResult.isError, undefined);
   const preview = JSON.parse(previewResult.content[0].text);
   assert.equal(calls.every(call => call.method === 'GET'), true);

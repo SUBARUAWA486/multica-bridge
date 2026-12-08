@@ -18,7 +18,11 @@ function tool(name, description, schema, fn, readOnlyHint = false, needsConfig =
     catch (e) { return { isError: true, content: [{ type: 'text', text: e.message }] }; }
   });
 }
-const issue = z.object({ title: z.string().min(1).max(500), description: z.string().optional().describe('创建任务时必须提供含 ## 摘要 和 ## 备注 的精简描述；无备注写暂无。补充实质备注遵守 get_workflow 的确认规则。'), status: z.string().min(1).optional(), assignee_type: z.literal('member').optional(), assignee_id: z.string().uuid().optional(), project_id: z.string().uuid().optional(), priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional().describe('默认 low（低）；只有用户明确指定时才传其他优先级，不由模型推断。'), label_ids: z.array(z.string().uuid()).optional() }).strict();
+const taskDescription = z.string().refine(text => ['摘要', '备注'].every(name => {
+  const section = text.match(new RegExp('(?:^|\\n)##[ \t]+' + name + '[ \t]*\\r?\\n([\\s\\S]*?)(?=\\r?\\n##[ \t]+|$)'));
+  return Boolean(section?.[1].trim());
+}), '任务描述必须显式包含非空的 ## 摘要 与 ## 备注；无补充时备注写暂无。');
+const issue = z.object({ title: z.string().min(1).max(500), description: taskDescription.describe('创建任务时必须提供含 ## 摘要 和 ## 备注 的精简描述；无备注写暂无。补充实质备注遵守 get_workflow 的确认规则。'), status: z.string().min(1).optional(), assignee_type: z.literal('member').optional(), assignee_id: z.string().uuid().optional(), project_id: z.string().uuid().optional(), priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional().describe('默认 low（低）；只有用户明确指定时才传其他优先级，不由模型推断。'), label_ids: z.array(z.string().uuid()).optional() }).strict();
 const resources = z.array(z.object({ alias: z.string().min(1), path: z.string(), purpose: z.string().optional() })).default([]);
 const statusSource = z.enum(['automatic', 'user_requested']).default('automatic').describe('只有用户明确指定该状态时才使用 user_requested；模型自行判断仅允许进行中/审核中，完成工作后进入审核中。');
 const controls = { thread_id: z.string().uuid(), request_id: z.string().uuid().optional(), expected_generation: z.number().int().nonnegative().optional() };
@@ -26,7 +30,7 @@ tool('get_status', '查看 bridge 目标、连接及绑定状态，不返回凭�
 tool('get_workflow', '简短说明当前聊天同步的用法及边界，无需每轮重复读取。', {}, () => workflow, true, false);
 tool('get_task_options', '按需查询当前工作区可用状态、项目、标签或成员。负责人使用 user_id；项目工作流可能限制状态，最终以创建接口校验为准。创建时一次建议平台项目归属、全部涉及产品标签（可多选）及任务性质标签；产品标签提示不替代完整列表。不返回邮箱或凭据。', { kind: z.enum(['statuses', 'projects', 'labels', 'members']) }, (c, a) => taskOptions(c, a.kind), true);
 tool('preview_draft_task', '生成草稿任务预览，不创建平台任务。用于尚需调研的需求；从用户上下文提取指派人，未提供则省略 assignee_id 以使用自己。用户明确指定的字段覆盖配置默认值。缺少标签返回 needs_labels 及缺失名称；向用户建议创建，等待用户同意后处理并重新预览，不自动创建。', {
-  key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), title: z.string().min(1).max(500), summary: z.string().min(1), notes: z.string().optional(),
+  key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), title: z.string().min(1).max(500), summary: z.string().trim().min(1), notes: z.string().trim().min(1).describe('必填备注；没有补充时显式填写暂无，不自动补齐。'),
   assignee_id: z.string().uuid().optional(), project_id: z.string().uuid().nullable().optional(), status: z.string().min(1).optional(),
   priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional(), label_ids: z.array(z.string().uuid()).optional()
 }, (c, a) => previewDraft(c, a));
@@ -47,7 +51,7 @@ tool('get_sync_status', '查看指定聊天的同步窗口、暂停/恢复、最
 tool('get_task', '查看任务、直接子任务（含可用本地 key）与已关联的镜像状态，不返回历史交接长文或本地资源路径。', { key: z.string() }, (c, a) => taskStatus(c, a.key), true);
 tool('get_task_context', '仅在缺少项目位置时按需读取本机资源映射，不含角色加载或交接模板。', { key: z.string() }, (c, a) => taskContext(c, a.key), true);
 tool('update_task', '用 key 更新指定任务或子任务字段，使用版本保护和 suppress_run。遵守 get_workflow 的状态授权及描述规则，不启动平台 agent。', {
-  key: z.string(), status_source: statusSource, fields: z.object({ title: z.string().optional(), description: z.string().optional(), status: z.string().optional(), priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional().describe('只有用户明确指定时才修改优先级。'), project_id: z.string().uuid().nullable().optional() }).strict()
+  key: z.string(), status_source: statusSource, fields: z.object({ title: z.string().optional(), description: taskDescription.optional(), status: z.string().optional(), priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional().describe('只有用户明确指定时才修改优先级。'), project_id: z.string().uuid().nullable().optional() }).strict()
 }, (c, a) => updateTask(c, a.key, a.fields, undefined, { statusSource: a.status_source }));
 tool('start_bridge', '启动本地传输后台；不自动发现工作区聊天，不启动模型。', {}, c => start(c));
 tool('get_profile', '按需查看镜像身份配置；不需要执行模型重新加载，不改变客户端模型、推理强度或技能加载。', { key: z.string(), version: z.number().int().positive().optional() }, (c, a) => getProfile(c, a.key, a.version), true);

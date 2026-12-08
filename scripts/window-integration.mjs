@@ -54,12 +54,12 @@ try {
   begin('old'); answer('PRIVATE_BEFORE_CONNECT', 'old');
   const options = await call('get_task_options', { kind: 'statuses' });
   assert.ok(options.items.some(s => s.key === 'todo'));
-  task = await call('prepare_task', { key, profile_key: profile, issue: { title: '合成窗口测试 ' + suffix, description: '## 摘要\n合成脱敏验证 password=TASK_SYNTHETIC_SECRET' }, publish_results: false });
+  task = await call('prepare_task', { key, profile_key: profile, issue: { title: '合成窗口测试 ' + suffix, description: '## 摘要\n合成脱敏验证 password=TASK_SYNTHETIC_SECRET\n\n## 备注\n暂无' }, publish_results: false });
   assert.equal(task.firstMessage, undefined);
   assert.equal(task.initialization.status, 'confirmed');
   assert.equal(task.attributes.assignee_type, 'member');
   assert.ok(task.attributes.assignee_id);
-  child = await call('prepare_task', { key: key + '-child', parent_key: key, issue: { title: '合成子任务 ' + suffix, description: '## 摘要\n验证父任务统一同步和子任务独立状态。' } });
+  child = await call('prepare_task', { key: key + '-child', parent_key: key, issue: { title: '合成子任务 ' + suffix, description: '## 摘要\n验证父任务统一同步和子任务独立状态。\n\n## 备注\n暂无' } });
   assert.equal(child.parentIssueId, task.issueId);
   assert.equal(child.initialization.status, 'confirmed');
   const rejected = await client.callTool({ name: 'connect_current', arguments: { thread_id: id, key: key + '-child' } });
@@ -67,7 +67,7 @@ try {
   assert.match(rejected.content[0].text, /parent task/);
   assert.equal((await call('get_task', { key })).children[0].key, key + '-child');
   await call('update_task', { key: key + '-child', fields: { status: 'in_progress' } });
-  holder = await call('prepare_task', { key: key + '-holder', issue: { title: '合成父级校验容器 ' + suffix } });
+  holder = await call('prepare_task', { key: key + '-holder', issue: { title: '合成父级校验容器 ' + suffix, description: '## 摘要\n验证顶层绑定。\n\n## 备注\n暂无' } });
   async function reparent(parentId) {
     const current = await api.request('GET', `/api/issues/${task.issueId}`);
     await api.request('PUT', `/api/issues/${task.issueId}`, { parent_issue_id: parentId, expected_revision: current.revision, suppress_run: true });

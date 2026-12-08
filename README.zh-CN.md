@@ -60,7 +60,7 @@ Bridge 不需要构建或部署服务端，Multica 单独运行。
 
 ## 草稿任务
 
-尚需调研或澄清的需求使用 `preview_draft_task`，提供稳定的任务 `key`、短标题 `title`、摘要 `summary` 和可选备注 `notes`。用户上文明确指定指派人时，通过 `get_task_options` 解析成员 ID；否则省略 `assignee_id`，默认自己。完整展示预览，用户确认后，将返回的 `key`、`preview_id` 与 `confirmed: true` 传入 `create_draft_task`。修改需重新预览，重试沿用原 key。创建不绑定聊天、不启动同步或 agent。
+尚需调研或澄清的需求使用 `preview_draft_task`，提供稳定的任务 `key`、短标题 `title`、摘要 `summary` 和必填非空备注 `notes`（无补充时显式写“暂无”）。用户上文明确指定指派人时，通过 `get_task_options` 解析成员 ID；否则省略 `assignee_id`，默认自己。完整展示预览，用户确认后，将返回的 `key`、`preview_id` 与 `confirmed: true` 传入 `create_draft_task`。修改需重新预览，重试沿用原 key。创建不绑定聊天、不启动同步或 agent。
 
 配置文件的 `draftTask` 控制默认状态 key、优先级和标签名称：Backlog（待规划）、中优先级、不设标签。团队使用的已有标签名称配置在 `draftTask.labelNames`，不预设团队命名。默认不推断所属平台项目；用户明确指定的字段优先，`label_ids: []` 表示不设置标签。所有平台 ID 均实时解析。缺失标签时返回 `needs_labels` 和全部缺失名称，由模型指出并建议创建，用户同意并创建后重新预览；不自动创建。选项重名或列表不完整会停止预览。创建人由平台当前登录身份产生。常规 `prepare_task` 行为不变。
 

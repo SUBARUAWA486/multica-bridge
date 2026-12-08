@@ -24,6 +24,7 @@ export async function previewDraft(c, a, api = new API(c)) {
   try {
     if (readJson(taskFile(c, a.key), null)) throw new Error('Task key already used; inspect the existing task instead of creating another preview.');
     fs.rmSync(file, { force: true }); // A failed revision must invalidate the previous confirmation.
+    if (typeof a.notes !== 'string' || !a.notes.trim()) throw new Error('Draft notes are required; explicitly use 暂无 when there are no notes.');
     const policy = draftPolicy(c);
     const [statuses, labels, members, me, selectedProject] = await Promise.all([
       taskOptions(c, 'statuses', api), taskOptions(c, 'labels', api), taskOptions(c, 'members', api), api.request('GET', '/api/me'),
@@ -44,7 +45,7 @@ export async function previewDraft(c, a, api = new API(c)) {
     const assignee = resolve(members.items, 'user_id', assigneeId, 'Assignee');
     if (!a.title?.trim() || !a.summary?.trim()) throw new Error('Draft title and summary are required.');
     const issue = { title: publicText(a.title.trim(), c),
-      description: publicText(`## 摘要\n${a.summary.trim()}\n\n## 备注\n${a.notes?.trim() || '暂无'}`, c),
+      description: publicText(`## 摘要\n${a.summary.trim()}\n\n## 备注\n${a.notes.trim()}`, c),
       status: status.key, priority: a.priority ?? policy.priority, assignee_type: 'member', assignee_id: assigneeId,
       label_ids: selectedLabels.map(label => label.id), ...(project ? { project_id: project.id } : {}) };
     if (!['urgent', 'high', 'medium', 'low', 'none'].includes(issue.priority)) throw new Error('Invalid draft priority.');

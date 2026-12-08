@@ -82,7 +82,7 @@ test('synthetic Antigravity hooks → MCP → independent daemon → development
   client = new Client({ name: 'antigravity-synthetic', version: '1' });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(root, 'src/mcp.mjs')], env: { ...process.env, MULTICA_BRIDGE_CONFIG: config }, stderr: 'pipe' }));
   async function call(name, args) { const result = await client.callTool({ name, arguments: args }); assert.equal(result.isError, undefined, JSON.stringify(result)); return JSON.parse(result.content[0].text); }
-  const args = { key: 'research', title: 'Research', summary: 'Understand a request.' };
+  const args = { key: 'research', title: 'Research', summary: 'Understand a request.', notes: '暂无' };
   assert.deepEqual((await call('preview_draft_task', args)).missing_labels, ['Draft', 'Ω-other']);
   assert.equal(requests.some(req => req.method === 'POST'), false);
   labels = [{ id: randomUUID(), name: 'Draft' }, { id: randomUUID(), name: 'Ω-other' }];

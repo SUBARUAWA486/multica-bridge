@@ -22,6 +22,13 @@ test('official MCP client discovers scoped control tools without exposing creden
     assert.ok(prepare.properties.issue.properties.status);
     assert.ok(prepare.properties.issue.properties.assignee_id);
     assert.equal(prepare.properties.issue.additionalProperties, false);
+    assert.ok(prepare.properties.issue.required.includes('description'));
+    const draft = result.tools.find(t => t.name === 'preview_draft_task').inputSchema;
+    assert.ok(draft.required.includes('notes'));
+    const rejected = await client.callTool({ name: 'preview_draft_task', arguments: { key: 'missing-notes', title: 'Draft', summary: 'Summary' } });
+    assert.equal(rejected.isError, true);
+    const invalidDescription = await client.callTool({ name: 'prepare_task', arguments: { key: 'missing-notes', issue: { title: 'Task', description: '## 摘要\nSummary only' } } });
+    assert.equal(invalidDescription.isError, true);
     assert.equal(JSON.stringify(result).includes('Bearer'), false);
   } finally { await client.close(); }
 });

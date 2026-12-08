@@ -23,7 +23,7 @@ function fixture(t) {
   } };
   return { c, api, calls, data };
 }
-const input = { key: 'draft-example', title: 'Research request', summary: 'Understand the requirement.' };
+const input = { key: 'draft-example', title: 'Research request', summary: 'Understand the requirement.', notes: '暂无' };
 test('preview is local; confirmed creation submits precisely the preview once without sessions or agents', async t => {
   const { c, api, calls } = fixture(t);
   const preview = await previewDraft(c, input, api);
@@ -122,4 +122,12 @@ test('fresh draft creation initializes local metadata only and has no implicit t
   assert.equal(calls.filter(call => call.method === 'POST')[0].url, '/api/issues');
   assert.equal(fs.existsSync(path.join(c.stateDir, 'daemon.lock')), false);
   assert.equal(fs.existsSync(path.join(c.stateDir, 'bindings')), false);
+});
+
+test('draft notes must be explicit and nonempty; failed edit invalidates old confirmation', async t => {
+  const { c, api, calls } = fixture(t);
+  const old = await previewDraft(c, input, api);
+  for (const notes of [undefined, '', '   ']) await assert.rejects(previewDraft(c, { ...input, notes }, api), /notes are required/);
+  await assert.rejects(createDraft(c, { key: input.key, preview_id: old.preview_id, confirmed: true }, api), /preview is missing/);
+  assert.equal(calls.some(call => call.method === 'POST'), false);
 });
