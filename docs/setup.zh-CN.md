@@ -1,6 +1,9 @@
-# 本机安装
+# Codex 本机安装
 
 [English](setup.md)
+
+本页专用于默认客户端 Codex。Antigravity 见[适配说明](antigravity.md)；
+通用安装入口为 [INSTALL.md](../INSTALL.md)。
 
 Bridge 与 Codex 运行在同一台机器上，Multica 单独运行。
 不需要构建，也不需要向外暴露 Bridge HTTP 端口。

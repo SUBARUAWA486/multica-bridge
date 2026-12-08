@@ -1,6 +1,9 @@
-# Local setup
+# Codex local setup
 
 [简体中文](setup.zh-CN.md)
+
+This guide covers the default Codex client. For Antigravity, follow
+[its adapter guide](antigravity.md); shared installation starts at [INSTALL.md](../INSTALL.md).
 
 The bridge runs on the same machine as Codex. Multica runs separately. There is
 no build step and no bridge HTTP port to expose.

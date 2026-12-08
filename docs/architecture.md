@@ -10,7 +10,7 @@ Source modules remain flat; there is no build layer or monorepo framework.
 | operations / fences | Durable connect/pause/resume state, generation guards, send barriers |
 | bindings | Selected-chat records, cursor metadata and status projection |
 | engine | Reliable queue consumption, Chat/run creation, sending and completion |
-| source / windows | Local Codex record adapter, window boundaries, newly eligible events |
+| source / windows | Client record adapters, window boundaries, newly eligible events |
 | client-gate / client-lifecycle | Exact process-presence checks, network gating and closed-period skipping |
 | tasks | Task/child-task metadata, association and comments |
 | registry / profiles | Shared private runtime, mirror identity and configuration versions |
@@ -27,7 +27,7 @@ to deployment configuration rather than the generic model workflow.
 
 ```mermaid
 flowchart LR
-    Source[Selected Codex JSONL] --> Adapter[Record adapter]
+    Source[Selected client records] --> Adapter[Codex or Antigravity adapter]
     Adapter --> Window[Sync window filter]
     Window --> Queue[Durable pending queue]
     Queue --> Privacy[Outbound redaction]
@@ -65,7 +65,7 @@ identity, bindings, operation records and pending state.
 ```mermaid
 sequenceDiagram
     participant User
-    participant Agent as Codex agent
+    participant Agent as Client agent
     participant Bridge as Local bridge
     participant Remote as Multica
     User->>Agent: Pause sync

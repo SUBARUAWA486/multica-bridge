@@ -20,6 +20,13 @@ that every Codex desktop/CLI version is supported. A passing synthetic fixture i
 not a product-version compatibility certificate. Always validate with a disposable
 chat on the actual client build before enabling important work.
 
+## Antigravity source format
+
+The adapter uses official command hooks and a selected local transcript, with its
+own configuration and state directory. See [adapter setup and limits](antigravity.md).
+Synthetic integration is verified; native transcript compatibility and client display
+are not yet verified. Codex remains the default source client.
+
 ## Multica
 
 The bridge requires an already-authenticated user profile and routes for task

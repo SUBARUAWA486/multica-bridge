@@ -1,7 +1,7 @@
 # Security and privacy
 
 This is a local transport tool with best-effort redaction, not a DLP system or
-filesystem sandbox. It reads explicitly selected Codex records and uploads
+filesystem sandbox. It reads explicitly selected records from the configured client (Codex or Antigravity) and uploads
 eligible visible output to your configured Multica server using your credentials.
 
 ## Reporting
@@ -30,9 +30,9 @@ is provided.
   value can resend existing remote content to the same server.
 - Multica controls server-side visibility. A private mirror agent is not a promise
   that server operators cannot access stored data. Audit your deployment.
-- The bridge does not patch Codex permissions, launch models, or authorize access
+- The bridge does not patch client permissions, launch models, or authorize access
   to unrelated projects. Local filesystem permissions remain the operating
   system's responsibility.
 
-Only the current source snapshot is maintained; compatibility with every Codex
+Only the current source snapshot is maintained; compatibility with every supported client
 build or Multica deployment has not been established. See docs/compatibility.md.

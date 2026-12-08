@@ -18,7 +18,7 @@
     "@modelcontextprotocol/sdk": "1.32.1",
     "zod": "4.6.7"
   },
-  "description": "Unofficial local Codex-to-Multica task and conversation mirror with explicit sync controls.",
+  "description": "Unofficial local bridge for Codex and Antigravity tasks and execution records in Multica.",
   "license": "MIT",
   "files": [
     "src/",
