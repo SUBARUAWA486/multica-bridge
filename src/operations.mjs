@@ -130,7 +130,10 @@ export class Operations {
     }
     this.engine.save(b);
     return { ...summary(c, b), localStopped: !b.enabled, remoteSettlementPending: Boolean(b.unsettledActive),
-      titleAction: b.enabled && b.client !== 'antigravity' ? { threadId: b.id, prefix: 'M-', tool: 'codex_app.set_thread_title', guidance: '保留 Codex 原标题，仅在开头没有 M- 时添加。暂停后保留；使用原生标题工具，不修改数据库。' } : undefined,
+      titleAction: b.enabled ? { threadId: b.id, client: b.client ?? 'codex', prefix: 'M-',
+        ...(b.client === 'antigravity'
+          ? { guidance: '使用当前 Antigravity 客户端的原生标题修改能力，在当前对话原标题前加 M-；已有则不重复，暂停后保留。不调用 Codex 工具、不修改本地数据库；未能执行时明确报告，不影响同步。' }
+          : { tool: 'codex_app.set_thread_title', guidance: '保留 Codex 原标题，仅在开头没有 M- 时添加。暂停后保留；使用原生标题工具，不修改数据库。' }) } : undefined,
       boundary: { offset: b.offset, at: b.windowStartedAt }, guidance: !b.enabled ? 'Local sending is stopped; subsequent output stays local.' : 'Only output after this confirmed boundary is eligible.' };
   }
   async tick() {

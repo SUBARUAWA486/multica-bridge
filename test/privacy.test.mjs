@@ -47,3 +47,11 @@ test('JSON redaction preserves large identifiers and original numeric literals',
   assert.equal(JSON.parse(publicText(nested)).output, expected);
   assert.equal(publicText('{ "n": 9223372036854775807 }'), '{ "n": 9223372036854775807 }');
 });
+
+test('configured client homes are masked equally outside standard user directories', () => {
+  const c = { codexHome: '/opt/client-codex', antigravityHome: '/opt/client-antigravity', localWorkspaceRoot: '/workspace' };
+  const filtered = publicValue({ output: '/opt/client-codex/session.json /opt/client-antigravity/brain/session.json', nested: ['read /opt/client-antigravity/config.json'] }, c);
+  assert.equal(filtered.output, '[Codex本地]/session.json [Antigravity本地]/brain/session.json');
+  assert.equal(filtered.nested[0], 'read [Antigravity本地]/config.json');
+  assert.equal(publicText('/opt/client-antigravity-extra/file', c), '/opt/client-antigravity-extra/file');
+});

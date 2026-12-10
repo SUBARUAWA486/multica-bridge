@@ -12,7 +12,7 @@ export const workflow = {
   guidance: '在当前聊天直接工作。创建任务使用短标题及精简的摘要、备注，不新建子聊天，不重述已有背景，不扩展成长交接模板。仅在用户明确要求时同步，不自动绑定管理聊天。',
   available: ['prepare_task：创建或关联任务', 'update_task：独立修改任务字段', 'get_task/get_status：核对任务及镜像状态'],
   sync: '明确要求后 connect_current。用户单独发送停止指令后，先 pause_sync 等 confirmed，再继续本地交流；pending 不等于已停止。用户主动要求恢复时 resume_sync，复用原任务和 Chat，不补传暂停内容。不提供单轮自动恢复。已发送内容无法撤回。',
-  title: '仅 Codex：成功关联任务后，用 Codex 原生 set_thread_title 为当前对话的原标题加 M- 前缀；已有则不重复，暂停期间保留。不直接修改 Codex 数据库。Antigravity 不调用 Codex 标题工具。',
+  title: '两端成功连接同步后，都为当前对话原标题加 M- 前缀；已有则不重复，暂停期间保留。Codex 使用原生 set_thread_title；Antigravity 使用当前客户端自身的原生标题修改能力，不调用 Codex 工具。优先执行而非只建议；无法修改时如实报告，不假称成功，不因此中断同步，不直接修改本地数据库或对话记录。',
   privacy: '用户输入仅显示“用户消息”；已启用的运行输出继续同步，可能引用用户信息。任务元数据单独发布，不上传完整聊天历史。',
   result_comments: 'publish_results 仅在父任务创建或关联时按用户明确选择设置一次，默认关闭；不要每轮或每个子任务建议开启。开启后只把执行回合最终回复额外发布到父任务评论，不复制到子任务，不改变业务状态。已有选择继续复用。',
   verification: '创建任务不等于聊天已关联或输出已送达；按服务端读回结果报告，镜像结束不等于业务完成。'

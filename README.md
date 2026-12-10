@@ -64,7 +64,7 @@ server receives the uploaded content. See [security](SECURITY.md) and
 Mirror profiles configure platform display name, description and mirror instructions,
 not client models or skills. Final replies can optionally be copied to the parent
 task's comments; this is a one-time parent-task choice, default off.
-Only Codex chats receive the native `M-` title prefix; Antigravity does not use Codex title tools.
+Both clients receive guidance to add `M-` to the current chat title through their own native capability. The caller performs the rename; failures are reported without stopping sync.
 
 ## More
 

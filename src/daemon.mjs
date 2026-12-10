@@ -59,7 +59,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, c.pollMs));
   }
 } finally {
-  // Shutdown ends this transport only. Pending data and Codex execution survive.
+  // Shutdown ends this transport only. Pending data and client execution survive.
   try { await engine.registry.stop(); } catch { /* Registration is refreshed after restart. */ }
   gate.stop();
   writeJson(paths.health, { running: false, pid: process.pid, at: new Date().toISOString() }); release();

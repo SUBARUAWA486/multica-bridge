@@ -90,7 +90,10 @@ test('synthetic Antigravity hooks → MCP → independent daemon → development
   await call('create_draft_task', { key: args.key, preview_id: preview.preview_id, confirmed: true });
   const connected = await call('connect_current', { thread_id: id, key: args.key });
   daemonPid = readJson(path.join(c.stateDir, 'health.json')).pid;
-  assert.equal(connected.status, 'confirmed'); assert.equal(connected.result.titleAction, undefined);
+  assert.equal(connected.status, 'confirmed'); assert.equal(connected.result.titleAction.prefix, 'M-');
+  assert.equal(connected.result.titleAction.client, 'antigravity');
+  assert.equal(connected.result.titleAction.tool, undefined);
+  assert.match(connected.result.titleAction.guidance, /Antigravity/);
   hook('PreInvocation', { invocationNum: 0, lastUserInput: 'PRIVATE_PROMPT' });
   hook('PreToolUse', { stepIdx: 2, toolCall: { id: 'background', name: 'run_command', args: { CommandLine: 'pwd' } } });
   hook('PostToolUse', { stepIdx: 2, toolCall: { id: 'background' } });

@@ -196,7 +196,10 @@ test('Antigravity capture shares confirmed windows, tool correlation and origina
   const f = await antigravityFixture(t);
   f.raw({ type: 'PLANNER_RESPONSE', source: 'MODEL', status: 'DONE', content: 'PRIVATE_HISTORY', thinking: 'PRIVATE_REASONING' });
   const connected = await f.control('connect');
-  assert.equal(connected.result.client, 'antigravity'); assert.equal(connected.result.titleAction, undefined);
+  assert.equal(connected.result.client, 'antigravity'); assert.equal(connected.result.titleAction.prefix, 'M-');
+  assert.equal(connected.result.titleAction.client, 'antigravity');
+  assert.equal(connected.result.titleAction.tool, undefined);
+  assert.match(connected.result.titleAction.guidance, /Antigravity/);
   f.hook('PreInvocation', { invocationNum: 0, lastUserInput: 'PRIVATE_PROMPT' });
   f.hook('PreToolUse', { stepIdx: 2, toolCall: { id: 'tool-1', name: 'run_command', args: { CommandLine: 'pwd' } } });
   f.raw({ type: 'GENERIC', source: 'MODEL', status: 'DONE', step_index: 2, content: 'public tool result' });

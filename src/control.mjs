@@ -66,5 +66,5 @@ export function manageProfile(c, key, values, expectedVersion, makeDefault = fal
   ensureProfiles(c); const profile = saveProfile(c, key, values, expectedVersion);
   if (makeDefault) setDefaultProfile(c, key);
   fs.writeFileSync(path.join(c.stateDir, 'sync-profiles'), 'sync\n', { mode: 0o600 });
-  return { profile, projection: 'pending; inspect get_status', daemon: start(c), appliesToExistingCodex: false };
+  return { profile, projection: 'pending; inspect get_status', daemon: start(c), appliesToClientExecution: false };
 }

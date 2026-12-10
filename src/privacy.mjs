@@ -33,7 +33,7 @@ export function publicText(value, c = {}, resources = []) {
   if (c.privacy?.redactInternalAddresses) text = text.replace(/\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})\b/g, '[内部地址]');
   if (c.privacy?.redactEmails) text = text.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[邮箱]');
   const entries = resources.map(r => [r.path, `[${r.alias}]`]);
-  for (const [p, alias] of [[c.codexHome, '[Codex本地]'],
+  for (const [p, alias] of [[c.codexHome, '[Codex本地]'], [c.antigravityHome, '[Antigravity本地]'],
     [c.localWorkspaceRoot, '[本地工作区]'], [homedir(), '[用户目录]']]) if (p) entries.push([p, alias]);
   for (const [p, alias] of entries.sort((a, b) => b[0].length - a[0].length)) {
     // Prefix boundaries prevent e.g. /repo from matching /repository.
