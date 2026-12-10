@@ -25,8 +25,19 @@ export function status(c) {
 }
 export async function syncControl(c, args) {
   if (args.issue) await prepareTask(c, { key: args.key, issue: args.issue, status_source: args.status_source, resources: args.resources, publish_results: args.publish_results });
-  await start(c);
-  const op = await submitWhenReady(c, args);
+  let op;
+  if (args.action === 'pause') {
+    op = await submitWhenReady(c, args);
+    try { await start(c); }
+    catch (error) {
+      const current = operation(c, op.requestId);
+      if (current.status !== 'pending') return current;
+      return { ...current, daemonError: error.message, guidance: 'Pause is pending; the send fence is saved, but do not emit private content until confirmed. Retry pause with the same request_id or poll get_operation.' };
+    }
+  } else {
+    await start(c);
+    op = await submitWhenReady(c, args);
+  }
   return waitOperation(c, op.requestId);
 }
 export async function syncStatus(c, id, verifyRemote = false) {

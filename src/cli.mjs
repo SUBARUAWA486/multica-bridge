@@ -1,10 +1,11 @@
 import fs from 'node:fs';
-import { loadConfig, configPaths } from './config.mjs';
+import { loadConfig } from './config.mjs';
 import { start, status, manageProfile, taskStatus, syncControl, syncStatus } from './control.mjs';
 import { getProfile } from './profiles.mjs';
 import { prepareTask, updateTask, taskContext } from './tasks.mjs';
 import { workflow } from './workflow.mjs';
 import { operation } from './operations.mjs';
+import { shutdown } from './runtime.mjs';
 const [command = 'status', id, ...args] = process.argv.slice(2);
 const c = command === 'workflow' ? undefined : loadConfig();
 try {
@@ -21,7 +22,7 @@ try {
   else if (command === 'start') result = await start(c);
   else if (command === 'profile') result = getProfile(c, id, args[0] ? Number(args[0]) : undefined);
   else if (command === 'save-profile') result = await manageProfile(c, id, JSON.parse(fs.readFileSync(args[0], 'utf8')), args[1] ? Number(args[1]) : undefined);
-  else if (command === 'shutdown') { fs.writeFileSync(configPaths(c).stop, 'stop\n', { mode: 0o600 }); result = { requested: 'shutdown' }; }
+  else if (command === 'shutdown') result = await shutdown(c);
   else throw new Error('Commands: status | workflow | start | shutdown | prepare-task | task | task-context | update-task | sync | operation | sync-status | profile | save-profile');
   console.log(JSON.stringify(result, null, 2));
 } catch (e) { console.error(e.message); process.exitCode = 1; }

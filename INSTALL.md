@@ -12,6 +12,7 @@ macOS / Linux 为目标环境，不宣称 Windows 原生兼容。Multica 和客�
 
 1. 检查是否已有安装，有则复用配置和 stateDir，避免重复运行时；保存于用户选定的稳定目录，
    不把 MCP 指向临时下载目录。不逐项询问所有选项，仅询问缺失信息和有歧义的目标。
+   升级本包时核对 INSTALL-MANIFEST.json 的 sourceCommit，不能只凭版本号相同就跳过替换。
 2. 确认 Node 24+，在本目录运行 `npm ci --omit=dev --ignore-scripts`。
 3. 首次安装复制 config.example.json 到私有配置，不覆盖已有配置。复用现有登录 profile，
    用认证接口核对服务器和平台工作区；不猜 ID，不输出 token，不将 token 复制进 Bridge 配置。
@@ -58,9 +59,12 @@ npm start -- shutdown
 同步是尽力镜像，允许少量迟到工具结果漏记；不自动补传暂停记录，采集失败不阻断宿主执行。
 
 升级时先暂停同步等 confirmed，再替换源码、安装依赖并重连 MCP，保留配置/stateDir。
+若替换为同版本修订包，需显式 shutdown、等待旧后台退出，再 start，确保加载新代码。
 MCP 启动及调用工具前会检查现有后台；版本不同则正常退出旧后台并启动同版本后台，确认后才继续。
 后台未运行时仍按需启动；旧 MCP 发现安装版本变化会要求重连，避免回退后台版本。
-自动重启失败会明确报错，不强制终止进程，也不删除同步状态。卸载只移除本 Bridge MCP 项和源码，默认保留本地状态及全部服务端记录。
+自动重启失败会明确报错并保留重启意图；后续工具调用会继续恢复，显式 shutdown 会取消该意图。
+暂停会先保存发送屏障，再检查后台版本；未收到 confirmed 前仍不要输出私密内容。
+不强制终止进程，也不删除同步状态。卸载只移除本 Bridge MCP 项和源码，默认保留本地状态及全部服务端记录。
 本精简包不含 Git、测试或发布检查脚本，不要求运行开发检查。
 源码与协议来源：https://github.com/SUBARUAWA486/multica-bridge
 MIT 允许商用；见 LICENSE、NOTICE、licenses/、THIRD_PARTY_NOTICES.md、SECURITY.md。

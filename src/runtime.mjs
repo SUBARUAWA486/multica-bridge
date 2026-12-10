@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { configPaths, projectDir, configFile } from './config.mjs';
-import { acquireLock, readJson, retryLockBusy } from './storage.mjs';
+import { acquireLock, readJson, writeJson, retryLockBusy } from './storage.mjs';
 
 // Captured once: an old MCP must not restart a new daemon using stale code.
 export const runtimeVersion = readJson(path.join(projectDir, 'package.json')).version;
@@ -24,20 +24,24 @@ function daemonPid(p) {
 const sleep = () => new Promise(resolve => setTimeout(resolve, 50));
 export async function ensureDaemon(c, startIfMissing = false) {
   assertCurrentVersion();
-  const p = configPaths(c);
+  const p = configPaths(c), restartFile = path.join(c.stateDir, 'runtime-restart.json');
   // Serializes upgrade/start across MCP clients sharing this state directory.
   const release = await retryLockBusy(() => acquireLock(path.join(c.stateDir, 'runtime.lock')), 30000);
   try {
     assertCurrentVersion();
     let pid = await retryLockBusy(() => daemonPid(p));
-    if (!pid && !startIfMissing) return { running: false, version: runtimeVersion };
+    if (!pid && !startIfMissing && !fs.existsSync(restartFile)) return { running: false, version: runtimeVersion };
     let restarted = false;
     if (pid) {
       const health = readJson(p.health, {});
       if (health.running && health.pid === pid && health.control?.version === runtimeVersion) {
+        fs.rmSync(restartFile, { force: true });
         return { pid, alreadyRunning: true, version: runtimeVersion };
       }
       // Graceful shutdown only: no signals to a possibly recycled PID and no state deletion.
+      // Keep the restart intent until the replacement is verified, including
+      // across timeouts or MCP exits. An explicit shutdown cancels it.
+      writeJson(restartFile, { version: runtimeVersion });
       fs.writeFileSync(p.stop, 'stop\n', { mode: 0o600 });
       const until = Date.now() + 30000;
       while (await retryLockBusy(() => daemonPid(p))) {
@@ -61,10 +65,20 @@ export async function ensureDaemon(c, startIfMissing = false) {
       if (spawnError) throw spawnError;
       const health = readJson(p.health, {});
       if (health.running && health.pid === child.pid && health.control?.version === runtimeVersion) {
+        fs.rmSync(restartFile, { force: true });
         return { pid: child.pid, started: true, restarted, version: runtimeVersion };
       }
       if (child.exitCode !== null || child.signalCode || Date.now() >= until) throw new Error('Bridge startup/version verification failed; inspect daemon.log.');
       await sleep();
     }
+  } finally { release(); }
+}
+
+export async function shutdown(c) {
+  const release = await retryLockBusy(() => acquireLock(path.join(c.stateDir, 'runtime.lock')), 30000);
+  try {
+    fs.rmSync(path.join(c.stateDir, 'runtime-restart.json'), { force: true });
+    fs.writeFileSync(configPaths(c).stop, 'stop\n', { mode: 0o600 });
+    return { requested: 'shutdown' };
   } finally { release(); }
 }

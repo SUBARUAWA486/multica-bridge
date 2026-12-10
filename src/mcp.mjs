@@ -15,9 +15,10 @@ const server = new McpServer({ name: 'multica-bridge', version: runtimeVersion }
 function tool(name, description, schema, fn, readOnlyHint = false, needsConfig = true) {
   server.registerTool(name, { description, inputSchema: schema, annotations: { readOnlyHint, destructiveHint: false, openWorldHint: true } }, async args => {
     try {
-      assertCurrentVersion();
+      // Pause must publish its send fence before any version/restart wait.
+      if (name !== 'pause_sync') assertCurrentVersion();
       const c = needsConfig ? loadConfig() : undefined;
-      if (c) await ensureDaemon(c);
+      if (c && name !== 'pause_sync') await ensureDaemon(c);
       return { content: [{ type: 'text', text: JSON.stringify(await fn(c, args)) }] }; }
     catch (e) { return { isError: true, content: [{ type: 'text', text: e.message }] }; }
   });
