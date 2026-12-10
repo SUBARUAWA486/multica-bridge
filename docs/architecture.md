@@ -51,8 +51,9 @@ state is durable. `pending` and `failed` do not imply safe success. Pause drops
 unsent queue content; resume starts at a newly confirmed complete-file boundary,
 keeping the original task and Chat. Already-delivered content cannot be recalled.
 
-Connect and resume validate that the remote target is still top-level before
-committing a new association or reopening the window. A rejected new target does
+Connect and resume validate remote access to the explicitly selected task before
+committing a new association or reopening the window. Parent and child tasks are
+both valid targets; changes to parentage do not change the selected task or Chat. A rejected new target does
 not strand a wrong task key. Generations reject stale calls and request IDs make
 operation retries idempotent. Chat creation separates not_sent / unknown /
 confirmed, reconciling unknown outcomes rather than blindly duplicating objects.
@@ -87,9 +88,12 @@ interval, and pause cannot retract writes already sent.
 
 ## Tasks and privacy
 
-One chat has one top-level task/Chat. Child tasks track separate scope and state;
-they do not launch an agent, receive a separate Chat, duplicate the transcript or
-automatically propagate status. Transport completion is independent of business
+One chat has one explicitly selected task/Chat. Related child work in the existing
+parent chat stays there. A new independent chat may explicitly bind a child task
+and receive its own Chat; output and optional result comments go only to the bound
+task. Creating a child does not change existing bindings or launch an agent.
+Children track separate scope and state without transcript duplication or
+automatic status propagation. Transport completion is independent of business
 completion. Human ownership and suppress_run avoid a second platform execution.
 
 Updates retain optimistic-concurrency bases. Outbound redaction filters business

@@ -109,7 +109,7 @@ test('child tasks retain an explicit parent, inherit project only, and remain in
   } };
   await prepareTask(c, { key: 'parent', issue_id: parent.id }, api);
   const child = await prepareTask(c, { key: 'child', parent_key: 'parent', issue: { title: '子任务', description: '## 摘要\n处理一个部分', label_ids: ['chosen-label'] } }, api);
-  assert.equal(child.parentKey, 'parent'); assert.equal(child.parentIssueId, parent.id); assert.equal(child.syncTarget, 'parent_only');
+  assert.equal(child.parentKey, 'parent'); assert.equal(child.parentIssueId, parent.id); assert.equal(child.syncTarget, 'self');
   assert.equal(child.attributes.project_id, parent.project_id); assert.equal(child.initialization.status, 'confirmed');
   const post = calls.find(c => c.method === 'POST');
   assert.equal(post.body.parent_issue_id, parent.id); assert.equal(post.body.assignee_type, 'member');

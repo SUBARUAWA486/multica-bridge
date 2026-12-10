@@ -14,7 +14,7 @@ export function taskSummary(t) {
   // Allowlist: older persisted records may still contain large handoff prompts,
   // resource paths, execution policies and role-loading instructions.
   return { key: t.key, issueId: t.issueId, identifier: t.identifier, issueUrl: t.issueUrl,
-    title: t.title, parentKey: t.parentKey, parentIssueId: t.parentIssueId ?? null, syncTarget: t.parentIssueId ? 'parent_only' : 'self', attributes: t.attributes, initialization: t.initialization,
+    title: t.title, parentKey: t.parentKey, parentIssueId: t.parentIssueId ?? null, syncTarget: 'self', attributes: t.attributes, initialization: t.initialization,
     profileKey: t.profileKey, profileVersion: t.profileVersion, publishResults: t.publishResults,
     createdAt: t.createdAt, resources: (t.resources ?? []).map(r => ({ alias: r.alias, purpose: r.purpose })) };
 }

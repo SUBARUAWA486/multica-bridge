@@ -129,49 +129,73 @@ test('a later pause supersedes a connecting operation that is waiting for Multic
   assert.equal(operation(f.c, connect.requestId).status, 'superseded'); assert.equal(operation(f.c, pause.requestId).result.localStopped, true);
 });
 
-test('child sync binding is rejected before a Chat or a queue fence is created', async t => {
-  const f = fixture(t);
-  const child = { ...readJson(taskFile(f.c, 'work')), key: 'child', issueId: 'child-issue', parentIssueId: 'issue', parentKey: 'work' };
+test('a new child chat syncs only to its child while the parent chat keeps its own target', async t => {
+  const f = fixture(t), original = f.api.request.bind(f.api);
+  const parent = await f.control('connect');
+  const child = { ...readJson(taskFile(f.c, 'work')), key: 'child', issueId: 'child-issue', identifier: 'TEST-C', parentIssueId: 'issue', parentKey: 'work', publishResults: true };
   writeJson(taskFile(f.c, 'child'), child);
-  assert.throws(() => submit(f.c, { action: 'connect', thread_id: f.id, key: 'child' }), /connect the parent/);
-  assert.equal(f.sessions, 0); assert.equal(blocked(f.c, f.id), false);
+  f.api.request = async (method, url, ...args) => url === '/api/issues/child-issue'
+    ? { id: 'child-issue', parent_issue_id: 'issue' } : original(method, url, ...args);
+  const childId = randomUUID(), source = path.join(f.c.codexHome, 'sessions', 'child.jsonl');
+  fs.writeFileSync(source, '');
+  const db = new DatabaseSync(path.join(f.c.codexHome, 'state_5.sqlite'));
+  db.prepare('INSERT INTO threads VALUES(?,?,?,?,?)').run(childId, '/ordinary-project', source, 'vscode', 'agent_created_thread'); db.close();
+  const op = submit(f.c, { action: 'connect', thread_id: childId, key: 'child' }); await f.pump();
+  const connected = operation(f.c, op.requestId);
+  assert.equal(connected.status, 'confirmed'); assert.equal(connected.result.task.issueId, child.issueId);
+  assert.equal(connected.result.task.syncTarget, 'self');
+  assert.notEqual(connected.result.sessionId, parent.result.sessionId);
+  assert.equal(readJson(threadTaskFile(f.c, f.id)).key, 'work');
+  assert.equal(readJson(threadTaskFile(f.c, childId)).key, 'child');
+  // Neither an active nor a paused parent chat may be silently redirected.
+  assert.throws(() => submit(f.c, { action: 'connect', thread_id: f.id, key: 'child' }), /another task/);
+  await f.control('pause');
+  assert.throws(() => submit(f.c, { action: 'connect', thread_id: f.id, key: 'child' }), /another task/);
+  const append = payload => fs.appendFileSync(source, JSON.stringify({ timestamp: new Date().toISOString(), ...payload }) + '\n');
+  append({ type: 'event_msg', payload: { type: 'task_started', turn_id: 'child-turn' } });
+  append({ type: 'response_item', payload: { type: 'message', role: 'assistant', phase: 'final_answer', content: [{ type: 'output_text', text: 'child answer only' }] } });
+  append({ type: 'event_msg', payload: { type: 'task_complete', turn_id: 'child-turn' } });
+  await f.engine.tick(readJson(bindingFile(f.c, childId)));
+  assert.deepEqual(f.outputs, ['child answer only']);
+  const links = f.requests.filter(r => r.method === 'POST' && r.url.endsWith('/comments'));
+  assert.equal(links.filter(r => r.url === '/api/issues/issue/comments').length, 1);
+  assert.equal(links.filter(r => r.url === '/api/issues/child-issue/comments').length, 2);
+  assert.ok(links.filter(r => r.body.content.includes('child answer only')).every(r => r.url === '/api/issues/child-issue/comments'));
+  assert.equal(f.load().remote.sessionId, parent.result.sessionId);
 });
-
-
-test('remote child rejection leaves no task association and permits connecting the correct parent', async t => {
+test('an inaccessible remote target leaves no association and permits selecting an accessible task', async t => {
   const f = fixture(t), original = f.api.request.bind(f.api);
   f.api.request = async (method, url, ...args) => {
-    if (url === '/api/issues/issue') return { id: 'issue', parent_issue_id: 'parent-issue' };
-    if (url === '/api/issues/parent-issue') return { id: 'parent-issue', parent_issue_id: null };
+    if (url === '/api/issues/issue') throw Object.assign(new Error('Task not found'), { retryable: false });
+    if (url === '/api/issues/other-issue') return { id: 'other-issue', parent_issue_id: 'parent-issue' };
     return original(method, url, ...args);
   };
   const rejected = submit(f.c, { thread_id: f.id, action: 'connect', key: 'work' }); await f.pump();
   assert.equal(operation(f.c, rejected.requestId).status, 'failed');
   assert.equal(fs.existsSync(threadTaskFile(f.c, f.id)), false);
   assert.equal(f.load().enabled, false); assert.equal(f.sessions, 0);
-  writeJson(taskFile(f.c, 'parent'), { ...readJson(taskFile(f.c, 'work')), key: 'parent', issueId: 'parent-issue' });
-  const connected = submit(f.c, { thread_id: f.id, action: 'connect', key: 'parent' }); await f.pump();
-  assert.equal(operation(f.c, connected.requestId).status, 'confirmed');
-  assert.equal(readJson(threadTaskFile(f.c, f.id)).key, 'parent'); assert.equal(f.sessions, 1);
+  writeJson(taskFile(f.c, 'child'), { ...readJson(taskFile(f.c, 'work')), key: 'child', issueId: 'other-issue' });
+  const connected = await f.control('connect', { key: 'child' });
+  assert.equal(connected.result.task.issueId, 'other-issue');
+  assert.equal(readJson(threadTaskFile(f.c, f.id)).key, 'child'); assert.equal(f.sessions, 1);
 });
-test('resume rejects a remotely reparented task and preserves its paused window and original Chat', async t => {
-  const f = fixture(t); await f.control('connect'); await f.control('pause');
-  const before = f.load(), original = f.api.request.bind(f.api); let reparented = true;
+test('a child resumes its own Chat without private backfill even after parentage changes', async t => {
+  const f = fixture(t), task = readJson(taskFile(f.c, 'work')), original = f.api.request.bind(f.api);
+  writeJson(taskFile(f.c, 'work'), { ...task, parentIssueId: 'parent-issue' });
+  let parentId = 'parent-issue';
   f.api.request = async (method, url, ...args) => url === '/api/issues/issue'
-    ? { id: 'issue', parent_issue_id: reparented ? 'other-parent' : null } : original(method, url, ...args);
-  const op = submit(f.c, { thread_id: f.id, action: 'resume', expected_generation: before.generation }); await f.pump();
-  assert.equal(operation(f.c, op.requestId).status, 'failed');
-  assert.equal(f.load().enabled, false); assert.equal(f.load().generation, before.generation);
-  assert.equal(f.load().remote.sessionId, before.remote.sessionId); assert.equal(f.sessions, 1);
-  f.begin('private'); f.answer('PRIVATE_AFTER_REJECTED_RESUME', 'private'); f.end('private'); await f.tick();
-  assert.equal(JSON.stringify(f.rows).includes('PRIVATE_AFTER_REJECTED_RESUME'), false);
-  reparented = false;
-  await f.control('resume', { expected_generation: before.generation });
-  f.begin('public'); f.answer('safe after recovery', 'public'); f.end('public'); await f.tick();
-  assert.equal(f.sessions, 1); assert.ok(f.rows.some(r => r.content === 'safe after recovery'));
-  assert.equal(JSON.stringify(f.rows).includes('PRIVATE_AFTER_REJECTED_RESUME'), false);
+    ? { id: 'issue', parent_issue_id: parentId } : original(method, url, ...args);
+  const connected = await f.control('connect'); await f.control('pause');
+  f.begin('private'); f.answer('PRIVATE_CHILD_PAUSED', 'private'); f.end('private');
+  parentId = 'other-parent';
+  const resumed = await f.control('resume');
+  assert.equal(resumed.result.sessionId, connected.result.sessionId);
+  assert.equal(resumed.result.task.issueId, task.issueId);
+  f.begin('public'); f.answer('child after resume', 'public'); f.end('public'); await f.tick();
+  assert.equal(f.sessions, 1); assert.deepEqual(f.outputs, ['child after resume']);
+  assert.equal(JSON.stringify(f.requests).includes('PRIVATE_CHILD_PAUSED'), false);
 });
-test('a pending parent validation can still be paused without committing an association', async t => {
+test('a pending target validation can still be paused without committing an association', async t => {
   const f = fixture(t), original = f.api.request.bind(f.api);
   f.api.request = async (method, url, ...args) => { if (url === '/api/issues/issue') throw Object.assign(new Error('Multica closed'), { suspended: true }); return original(method, url, ...args); };
   const connect = submit(f.c, { thread_id: f.id, action: 'connect', key: 'work' }); await f.pump();

@@ -43,10 +43,10 @@ tool('create_draft_task', '用户确认完整预览后创建草稿任务，仅�
   key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), preview_id: z.string().uuid(), confirmed: z.literal(true)
 }, (c, a) => createDraft(c, a));
 tool('prepare_task', '创建或关联任务，不启动同步。parent_key 创建子任务；issue_id 关联已有任务。相同 key 返回原任务、不覆盖属性；返回初始化属性及警告。创建前遵守 get_workflow 的标签选择与描述规则。', {
-  key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), parent_key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/).optional().describe('创建子任务时指定已确认的顶层父任务 key；子任务不绑定 Chat，不启动 agent。'), issue_id: z.string().uuid().optional(), issue: issue.optional(),
+  key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), parent_key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/).optional().describe('创建子任务时指定已确认的顶层父任务 key；创建本身不启动同步或 agent，独立对话可显式绑定子任务。'), issue_id: z.string().uuid().optional(), issue: issue.optional(),
   resources, status_source: statusSource, profile_key: z.string().optional(), publish_results: z.boolean().default(false)
 }, (c, a) => prepareTask(c, a));
-tool('connect_current', '将当前聊天绑定顶层任务；issue 可同时创建任务，否则使用已有 key。thread_id 必须来自当前聊天；Antigravity 使用官方 Hook 提供的 conversationId。confirmed 后的输出才进入同步窗口；pending 用 get_operation 查询。子任务绑定会被拒绝。', {
+tool('connect_current', '将当前聊天绑定指定任务（父任务或子任务）；issue 可同时创建任务，否则使用已有 key。一个聊天只绑定一个任务，不自动改绑父任务。thread_id 必须来自当前聊天；Antigravity 使用官方 Hook 提供的 conversationId。confirmed 后的输出才进入同步窗口；pending 用 get_operation 查询。', {
   ...controls, key: z.string(), issue: issue.optional(), resources, status_source: statusSource, publish_results: z.boolean().default(false)
 }, (c, a) => syncControl(c, { ...a, action: 'connect' }));
 tool('pause_sync', '第一动作调用，然后等待 confirmed，才可输出私密内容。停止本地后续发送并丢弃未发队列，不停止当前客户端执行。pending 不等于成功；已发送/在途旧请求不能撤回。Multica 关闭时也可确认本地停止，远端旧片段可能待结算。', controls, (c, a) => syncControl(c, { ...a, action: 'pause' }));

@@ -6,7 +6,7 @@ import { threadMetadata } from './source.mjs';
 import { antigravityBoundary } from './antigravity.mjs';
 import { moveToPresent } from './windows.mjs';
 import { bind, bindingFile, summary } from './bindings.mjs';
-import { getTask, threadTaskFile, taskForThread } from './tasks.mjs';
+import { getTask, threadTaskFile, taskForThread, taskSummary } from './tasks.mjs';
 import { fenceFile } from './fences.mjs';
 import { list } from './api.mjs';
 
@@ -26,8 +26,7 @@ export function submit(c, args) {
     if (action !== 'connect' && !b) throw new Error('This chat has no sync binding.');
     if (action === 'connect') {
       const task = getTask(c, args.key), prior = taskForThread(c, id);
-      if (task.parentIssueId) throw new Error('Child tasks cannot bind a Chat; connect the parent task.');
-      if (prior && prior.key !== task.key) throw new Error('This chat is associated with another task. Pause it before an explicit migration.');
+      if (prior && prior.key !== task.key) throw new Error('This chat is associated with another task. Use a new chat to bind a different task.');
     }
     if (args.expected_generation !== undefined && args.expected_generation !== (b?.generation ?? 0)) throw new Error('Sync generation changed; read status before retrying.');
     const counterFile = path.join(c.stateDir, 'operation-sequence.json'), sequence = readJson(counterFile, { value: 0 }).value + 1;
@@ -85,10 +84,6 @@ export class Operations {
   }
   async apply(op) {
     const c = this.c, id = op.threadId;
-    if (op.action === 'connect') {
-      const task = getTask(c, op.key);
-      if (task.parentIssueId) throw Object.assign(new Error('Child tasks cannot bind a Chat; connect the parent task.'), { permanent: true });
-    }
     let b = readJson(bindingFile(c, id), null);
     if (!b && op.action === 'connect') {
       b = bind(c, id, { profileKey: getTask(c, op.key).profileKey });
@@ -102,9 +97,9 @@ export class Operations {
     if (['connect', 'resume'].includes(op.action)) {
       if (b.controlOperation !== op.requestId && op.expectedGeneration !== undefined && op.expectedGeneration !== (b.generation ?? 0)) throw Object.assign(new Error('Sync generation changed.'), { permanent: true });
       const task = op.action === 'connect' ? getTask(c, op.key) : taskForThread(c, id);
-      if (!task || task.parentIssueId) throw Object.assign(new Error('Only top-level tasks can sync; connect the parent task.'), { permanent: true });
-      const issue = await this.engine.api.request('GET', `/api/issues/${task.issueId}`);
-      if (issue.parent_issue_id) throw Object.assign(new Error('This task is now a child; connect the parent task.'), { permanent: true });
+      if (!task?.issueId) throw Object.assign(new Error('A confirmed task is required before synchronization.'), { permanent: true });
+      // Parentage is business metadata; the explicitly selected task remains the target.
+      await this.engine.api.request('GET', `/api/issues/${task.issueId}`);
     }
     if (b.controlOperation !== op.requestId) {
       if (op.expectedGeneration !== undefined && op.expectedGeneration !== (b.generation ?? 0)) throw Object.assign(new Error('Sync generation changed.'), { permanent: true });
@@ -129,7 +124,8 @@ export class Operations {
       antigravityBoundary(c, b); moveToPresent(b); b.enabled = false; b.syncMode = 'paused';
     }
     this.engine.save(b);
-    return { ...summary(c, b), localStopped: !b.enabled, remoteSettlementPending: Boolean(b.unsettledActive),
+    const task = taskForThread(c, id);
+    return { ...summary(c, b), task: task ? taskSummary(task) : null, localStopped: !b.enabled, remoteSettlementPending: Boolean(b.unsettledActive),
       titleAction: b.enabled ? { threadId: b.id, client: b.client ?? 'codex', prefix: 'M-',
         ...(b.client === 'antigravity'
           ? { guidance: '使用当前 Antigravity 客户端的原生标题修改能力，在当前对话原标题前加 M-；已有则不重复，暂停后保留。不调用 Codex 工具、不修改本地数据库；未能执行时明确报告，不影响同步。' }

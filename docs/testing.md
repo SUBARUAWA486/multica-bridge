@@ -9,8 +9,11 @@ npm test
 
 The suite needs no login or deployment config. It creates synthetic Codex metadata
 and transcript files, temporary state, and loopback HTTP fixtures. It covers
-idempotency, fences, pause/resume, application presence, remote-parent validation,
+idempotency, fences, pause/resume, application presence, remote-target validation and independent child bindings,
 multiple chats sharing a runtime, redaction, task metadata, and MCP discovery.
+The Codex child-sync integration runs scripts/window-integration.mjs through an
+independent MCP process and daemon against a loopback development API. It verifies
+child Chat ownership, unchanged parent state, pause/resume and outbound privacy.
 Do not replace fixtures with real customer or personal records.
 
 ## Development integration

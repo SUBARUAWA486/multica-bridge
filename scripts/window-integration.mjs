@@ -28,7 +28,7 @@ const begin = turn => append('event_msg', { type: 'task_started', turn_id: turn 
 const answer = (text, turn) => append('response_item', { type: 'message', role: 'assistant', phase: 'final_answer', internal_chat_message_metadata_passthrough: { turn_id: turn }, content: [{ type: 'output_text', text }] });
 const end = turn => append('event_msg', { type: 'task_complete', turn_id: turn });
 const transport = new StdioClientTransport({ command: process.execPath, args: ['--disable-warning=ExperimentalWarning', path.join(projectDir, 'src/mcp.mjs')], env: { ...process.env, MULTICA_BRIDGE_CONFIG: config }, stderr: 'pipe' });
-const client = new Client({ name: 'window-integration', version: '1' }); let task, child, holder, sessionId, report;
+const client = new Client({ name: 'window-integration', version: '1' }); let task, child, sessionId, report;
 async function call(name, args) {
   const r = await client.callTool({ name, arguments: args });
   if (r.isError) throw new Error(r.content[0].text);
@@ -59,30 +59,16 @@ try {
   assert.equal(task.initialization.status, 'confirmed');
   assert.equal(task.attributes.assignee_type, 'member');
   assert.ok(task.attributes.assignee_id);
-  child = await call('prepare_task', { key: key + '-child', parent_key: key, issue: { title: '合成子任务 ' + suffix, description: '## 摘要\n验证父任务统一同步和子任务独立状态。\n\n## 备注\n暂无' } });
+  child = await call('prepare_task', { key: key + '-child', parent_key: key, profile_key: profile, issue: { title: '合成子任务 ' + suffix, description: '## 摘要\n验证新对话独立绑定子任务，父任务无重复记录。\n\n## 备注\n暂无' } });
   assert.equal(child.parentIssueId, task.issueId);
   assert.equal(child.initialization.status, 'confirmed');
-  const rejected = await client.callTool({ name: 'connect_current', arguments: { thread_id: id, key: key + '-child' } });
-  assert.equal(rejected.isError, true);
-  assert.match(rejected.content[0].text, /parent task/);
+  assert.equal(child.syncTarget, 'self');
   assert.equal((await call('get_task', { key })).children[0].key, key + '-child');
   await call('update_task', { key: key + '-child', fields: { status: 'in_progress' } });
-  holder = await call('prepare_task', { key: key + '-holder', issue: { title: '合成父级校验容器 ' + suffix, description: '## 摘要\n验证顶层绑定。\n\n## 备注\n暂无' } });
-  async function reparent(parentId) {
-    const current = await api.request('GET', `/api/issues/${task.issueId}`);
-    await api.request('PUT', `/api/issues/${task.issueId}`, { parent_issue_id: parentId, expected_revision: current.revision, suppress_run: true });
-  }
-  async function rejectedControl(name, args) {
-    let result = await call(name, args);
-    for (let n = 0; result.status === 'pending' && n < 30; n++) { await new Promise(r => setTimeout(r, 200)); result = await call('get_operation', { request_id: result.requestId }); }
-    assert.equal(result.status, 'failed'); assert.match(result.error, /child/); return result;
-  }
-  await reparent(holder.issueId);
-  await rejectedControl('connect_current', { thread_id: id, key });
-  assert.equal(fs.existsSync(path.join(c.stateDir, 'task-bindings', id + '.json')), false);
-  assert.equal((await call('get_sync_status', { thread_id: id })).enabled, false);
-  await reparent(null);
-  const connected = await confirmed('connect_current', { thread_id: id, key }); sessionId = connected.result.sessionId;
+  const connected = await confirmed('connect_current', { thread_id: id, key: key + '-child' }); sessionId = connected.result.sessionId;
+  assert.equal(connected.result.task.issueId, child.issueId);
+  const wrongTarget = await client.callTool({ name: 'connect_current', arguments: { thread_id: id, key } });
+  assert.equal(wrongTarget.isError, true); assert.match(wrongTarget.content[0].text, /another task/);
   append('response_item', { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'PRIVATE_USER_INPUT' }] });
   append('response_item', { type: 'function_call', call_id: 'privacy-probe', name: 'synthetic_tool', arguments: JSON.stringify({ password: 'INPUT_SYNTHETIC_SECRET' }) });
   append('response_item', { type: 'function_call_output', call_id: 'privacy-probe', output: JSON.stringify({ nested: { apiKey: 'OUTPUT_SYNTHETIC_SECRET' }, safe: 'kept' }) });
@@ -94,10 +80,6 @@ try {
   assert.equal(fs.existsSync(legacyCommand), false);
   assert.equal((await call('get_sync_status', { thread_id: id })).enabled, false);
   begin('private'); answer('PRIVATE_WHILE_PAUSED', 'private'); end('private');
-  await reparent(holder.issueId);
-  await rejectedControl('resume_sync', { thread_id: id, expected_generation: 2 });
-  assert.equal((await call('get_sync_status', { thread_id: id })).enabled, false);
-  await reparent(null);
   const resumed = await confirmed('resume_sync', { thread_id: id, expected_generation: 2 }); assert.equal(resumed.result.sessionId, sessionId);
   begin('public'); answer('public output two', 'public'); end('public'); await drain(2);
   const verified = await call('get_sync_status', { thread_id: id, verify_remote: true }); assert.equal(verified.remote.assistantMessages, 2);
@@ -112,7 +94,12 @@ try {
   const childIssue = await api.request('GET', `/api/issues/${child.issueId}`);
   assert.equal(childIssue.status, 'in_review'); assert.equal(childIssue.parent_issue_id, task.issueId);
   assert.ok(tasks.every(t => t.issue_id !== child.issueId));
-  assert.equal((await call('get_task', { key: key + '-child' })).bindings.length, 0);
+  const childBindings = (await call('get_task', { key: key + '-child' })).bindings;
+  assert.equal(childBindings.length, 1); assert.equal(childBindings[0].sessionId, sessionId);
+  assert.equal(childBindings[0].linked, true);
+  assert.equal((await call('get_task', { key })).bindings.length, 0);
+  const parentComments = list(await api.request('GET', `/api/issues/${task.issueId}/comments`), 'comments');
+  assert.equal(parentComments.some(comment => comment.content?.includes(sessionId)), false);
   const issue = await api.request('GET', `/api/issues/${task.issueId}`); assert.equal(issue.status, 'todo');
   assert.equal(issue.description.includes('TASK_SYNTHETIC_SECRET'), false);
   assert.equal(JSON.stringify(messages).includes('ANSWER_SYNTHETIC_SECRET'), false);
@@ -122,12 +109,12 @@ try {
   }
   await confirmed('pause_sync', { thread_id: id });
   report = { success: true, version: readJson(path.join(projectDir, 'package.json')).version, issueId: task.issueId, sessionId, agentId, runtimeId: registry.runtimeId,
-    outboundPrivacyVerified: true, parentValidationRegressionsVerified: true, holderIssueId: holder.issueId, subtasksVerified: true, childIssueId: child.issueId, mcpAndDaemonConfirmed: true, sameChatOnResume: true, privateWindowsNotSent: true, userInputMasked: true, modelInvocations: 0, timestamp: new Date().toISOString() };
+    outboundPrivacyVerified: true, childBindingVerified: true, subtasksVerified: true, childIssueId: child.issueId, mcpAndDaemonConfirmed: true, sameChatOnResume: true, privateWindowsNotSent: true, userInputMasked: true, modelInvocations: 0, timestamp: new Date().toISOString() };
   writeJson(path.join(dir, 'result.json'), report); console.log(JSON.stringify(report));
 } finally {
   fs.writeFileSync(path.join(c.stateDir, 'stop'), 'stop\n', { mode: 0o600 });
   await client.close();
   for (let n = 0; n < 80 && fs.existsSync(path.join(c.stateDir, 'daemon.lock')); n++) await new Promise(r => setTimeout(r, 200));
   const registry = readJson(path.join(c.stateDir, 'remote-registry.json'), {});
-  writeJson(path.join(dir, 'cleanup-manifest.json'), { issueId: task?.issueId, childIssueId: child?.issueId, holderIssueId: holder?.issueId, sessionId, runtimeId: registry.runtimeId, agentId: registry.agents?.[profile]?.id });
+  writeJson(path.join(dir, 'cleanup-manifest.json'), { issueId: task?.issueId, childIssueId: child?.issueId, sessionId, runtimeId: registry.runtimeId, agentId: registry.agents?.[profile]?.id });
 }

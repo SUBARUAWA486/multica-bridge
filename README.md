@@ -48,8 +48,10 @@ After an upgrade and MCP reconnection, a running Bridge daemon with a different 
 - **“Preview this request as a draft.”** Review the saved preview, then confirm creation.
   Draft creation does not connect a chat or start synchronization.
 
-One chat binds one parent task; child tasks define scope while records stay in
-the parent Chat. Platform project means task ownership in Multica; product labels
+One chat binds one explicitly selected task. Work on children within an existing
+parent chat stays in that parent Chat. A new independent chat can explicitly bind
+a child task and sync to its own Chat, without copying records to the parent.
+Creating a child never changes an existing chat's target. Platform project means task ownership in Multica; product labels
 identify affected systems and allow multiple selections; code repository means Git.
 
 Ordinary tasks default to Todo, low priority and a human owner. Drafts default to
