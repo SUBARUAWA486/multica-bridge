@@ -23,6 +23,7 @@ try {
   engine.registry.data.registered = false; engine.registry.save();
   for (const b of getBindings(c)) { retireBinding(c, b); if (b.active) b.active.started = false; engine.save(b); }
   console.log(JSON.stringify({ event: 'started', pid: process.pid, at: new Date().toISOString() }));
+  writeJson(paths.health, { running: true, pid: process.pid, at: new Date().toISOString(), control, transport: gate.status() });
   gate.start();
   while (!stopping && !fs.existsSync(paths.stop)) {
     // Local pause acknowledgements must work even while Multica is closed.

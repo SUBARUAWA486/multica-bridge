@@ -18,9 +18,9 @@ try {
   else if (command === 'task') result = await taskStatus(c, id);
   else if (command === 'task-context') result = taskContext(c, id);
   else if (command === 'update-task') { const { status_source, ...fields } = JSON.parse(fs.readFileSync(args[0], 'utf8')); result = await updateTask(c, id, fields, undefined, { statusSource: status_source }); }
-  else if (command === 'start') result = start(c);
+  else if (command === 'start') result = await start(c);
   else if (command === 'profile') result = getProfile(c, id, args[0] ? Number(args[0]) : undefined);
-  else if (command === 'save-profile') result = manageProfile(c, id, JSON.parse(fs.readFileSync(args[0], 'utf8')), args[1] ? Number(args[1]) : undefined);
+  else if (command === 'save-profile') result = await manageProfile(c, id, JSON.parse(fs.readFileSync(args[0], 'utf8')), args[1] ? Number(args[1]) : undefined);
   else if (command === 'shutdown') { fs.writeFileSync(configPaths(c).stop, 'stop\n', { mode: 0o600 }); result = { requested: 'shutdown' }; }
   else throw new Error('Commands: status | workflow | start | shutdown | prepare-task | task | task-context | update-task | sync | operation | sync-status | profile | save-profile');
   console.log(JSON.stringify(result, null, 2));

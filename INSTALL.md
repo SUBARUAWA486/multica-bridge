@@ -57,8 +57,10 @@ npm start -- shutdown
 或同步控制按需启动。打开 Multica 本身不会启动 Bridge；退出 Multica 是否停止通信由应用跟随控制。
 同步是尽力镜像，允许少量迟到工具结果漏记；不自动补传暂停记录，采集失败不阻断宿主执行。
 
-升级时先暂停同步等 confirmed，再停止后台，保留配置/stateDir，替换源码、安装依赖、重启后台，
-工具变化后重连 MCP。卸载只移除本 Bridge MCP 项和源码，默认保留本地状态及全部服务端记录。
+升级时先暂停同步等 confirmed，再替换源码、安装依赖并重连 MCP，保留配置/stateDir。
+MCP 启动及调用工具前会检查现有后台；版本不同则正常退出旧后台并启动同版本后台，确认后才继续。
+后台未运行时仍按需启动；旧 MCP 发现安装版本变化会要求重连，避免回退后台版本。
+自动重启失败会明确报错，不强制终止进程，也不删除同步状态。卸载只移除本 Bridge MCP 项和源码，默认保留本地状态及全部服务端记录。
 本精简包不含 Git、测试或发布检查脚本，不要求运行开发检查。
 源码与协议来源：https://github.com/SUBARUAWA486/multica-bridge
 MIT 允许商用；见 LICENSE、NOTICE、licenses/、THIRD_PARTY_NOTICES.md、SECURITY.md。

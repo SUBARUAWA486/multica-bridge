@@ -37,6 +37,8 @@ its hooks, and a separate private configuration/state directory. Its real-client
 transcript compatibility still needs validation; synthetic integration tests pass.
 Multica runs separately; the bridge needs no build step or exposed HTTP port.
 
+After an upgrade and MCP reconnection, a running Bridge daemon with a different version is gracefully restarted to match; configuration and synchronization state are preserved.
+
 ## Everyday use
 
 - **“Create a Multica task for this work and start syncing.”** Confirm the proposed

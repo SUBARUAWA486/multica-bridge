@@ -1,20 +1,24 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { loadConfig, projectDir } from './config.mjs';
+import { loadConfig, configFile } from './config.mjs';
 import { start, status, taskStatus, syncControl, syncStatus, manageProfile } from './control.mjs';
 import { getProfile } from './profiles.mjs';
 import { prepareTask, updateTask, taskContext, taskOptions } from './tasks.mjs';
 import { workflow, mcpInstructions } from './workflow.mjs';
-import { readJson } from './storage.mjs';
-import path from 'node:path';
+import fs from 'node:fs';
+import { assertCurrentVersion, ensureDaemon, runtimeVersion } from './runtime.mjs';
 import { operation } from './operations.mjs';
 import { previewDraft, createDraft } from './drafts.mjs';
 
-const server = new McpServer({ name: 'multica-bridge', version: readJson(path.join(projectDir, 'package.json')).version }, { instructions: mcpInstructions });
+const server = new McpServer({ name: 'multica-bridge', version: runtimeVersion }, { instructions: mcpInstructions });
 function tool(name, description, schema, fn, readOnlyHint = false, needsConfig = true) {
   server.registerTool(name, { description, inputSchema: schema, annotations: { readOnlyHint, destructiveHint: false, openWorldHint: true } }, async args => {
-    try { return { content: [{ type: 'text', text: JSON.stringify(await fn(needsConfig ? loadConfig() : undefined, args)) }] }; }
+    try {
+      assertCurrentVersion();
+      const c = needsConfig ? loadConfig() : undefined;
+      if (c) await ensureDaemon(c);
+      return { content: [{ type: 'text', text: JSON.stringify(await fn(c, args)) }] }; }
     catch (e) { return { isError: true, content: [{ type: 'text', text: e.message }] }; }
   });
 }
@@ -59,4 +63,10 @@ tool('save_profile', '管理镜像身份配置，使用版本保护；不会切�
   key: z.string(), expected_version: z.number().int().positive().optional(), make_default: z.boolean().default(false),
   settings: z.object({ name: z.string().min(1).max(100).optional(), description: z.string().max(180).optional(), instructions: z.string().max(50000).optional() }).strict()
 }, (c, a) => manageProfile(c, a.key, a.settings, a.expected_version, a.make_default));
+// Configuration may be absent during first installation. Report upgrade failures
+// on stderr and retry/return them through the next configured tool call.
+if (fs.existsSync(configFile)) {
+  try { await ensureDaemon(loadConfig()); }
+  catch (e) { console.error(`Bridge version alignment: ${e.message}`); }
+}
 await server.connect(new StdioServerTransport());

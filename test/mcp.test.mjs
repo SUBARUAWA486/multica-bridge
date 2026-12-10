@@ -6,7 +6,7 @@ import { workflow, mcpInstructions } from '../src/workflow.mjs';
 import { fileURLToPath } from 'node:url';
 
 test('official MCP client discovers scoped control tools without exposing credentials', async () => {
-  const transport = new StdioClientTransport({ command: process.execPath, args: ['--disable-warning=ExperimentalWarning', fileURLToPath(new URL('../src/mcp.mjs', import.meta.url))], stderr: 'pipe' });
+  const transport = new StdioClientTransport({ command: process.execPath, args: ['--disable-warning=ExperimentalWarning', fileURLToPath(new URL('../src/mcp.mjs', import.meta.url))], env: { ...process.env, MULTICA_BRIDGE_CONFIG: '/nonexistent/bridge-mcp-test/config.json' }, stderr: 'pipe' });
   const client = new Client({ name: 'bridge-test', version: '1' });
   try {
     await client.connect(transport);
