@@ -45,8 +45,11 @@ build information, not fixed by widening permissions or recreating remote object
 ## Multiple chats and lifecycle
 
 One process can mirror multiple explicitly selected chats, with separate cursors,
-queues and controls. A chat keeps one top-level task and remote Chat; subtask state
-is metadata only. Explicit pause and application-quit waiting are distinct states.
+queues and controls. A chat keeps one explicitly selected task and remote Chat.
+Related child work in an existing parent chat stays in that parent Chat; a new
+independent chat may explicitly bind a child and sync only to its own Chat.
+Creating a child never changes existing bindings. Explicit pause and
+application-quit waiting are distinct states.
 
 If application-presence following is configured, exiting the exact configured main
 executable stops network communication, while closing a window alone does not.

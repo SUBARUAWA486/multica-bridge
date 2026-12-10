@@ -66,8 +66,9 @@ server receives the uploaded content. See [security](SECURITY.md) and
 [compatibility](docs/compatibility.md). Start with a disposable task.
 
 Mirror profiles configure platform display name, description and mirror instructions,
-not client models or skills. Final replies can optionally be copied to the parent
-task's comments; this is a one-time parent-task choice, default off.
+not client models or skills. Final replies can optionally be copied to the explicitly
+bound task's comments, whether parent or child. This is a one-time choice for that
+task, default off; comments are not copied to its parent or other children.
 Both clients receive guidance to add `M-` to the current chat title through their own native capability. The caller performs the rename; failures are reported without stopping sync.
 
 ## More
