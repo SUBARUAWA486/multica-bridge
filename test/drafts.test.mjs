@@ -28,7 +28,7 @@ test('preview is local; confirmed creation submits precisely the preview once wi
   const { c, api, calls } = fixture(t);
   const preview = await previewDraft(c, input, api);
   assert.equal(calls.some(call => call.method !== 'GET'), false);
-  assert.deepEqual(preview.issue, { title: input.title, description: '## 摘要\nUnderstand the requirement.\n\n## 备注\n暂无', status: 'backlog', priority: 'medium', assignee_type: 'member', assignee_id: 'self', label_ids: ['draft', 'other'] });
+  assert.deepEqual(preview.issue, { title: input.title, description: '## 摘要\nUnderstand the requirement.\n\n## 备注\n暂无', status: 'backlog', priority: 'low', assignee_type: 'member', assignee_id: 'self', label_ids: ['draft', 'other'] });
   assert.equal(preview.display.project, null);
   await assert.rejects(createDraft(c, { key: input.key, preview_id: preview.preview_id }, api), /confirmation/);
   const args = { key: input.key, preview_id: preview.preview_id, confirmed: true };
@@ -130,4 +130,29 @@ test('draft notes must be explicit and nonempty; failed edit invalidates old con
   for (const notes of [undefined, '', '   ']) await assert.rejects(previewDraft(c, { ...input, notes }, api), /notes are required/);
   await assert.rejects(createDraft(c, { key: input.key, preview_id: old.preview_id, confirmed: true }, api), /preview is missing/);
   assert.equal(calls.some(call => call.method === 'POST'), false);
+});
+
+test('a clear draft retains its marker and replaces the fallback with multiple products in one confirmed preview', async t => {
+  const { c, api, data, calls } = fixture(t);
+  data['/api/labels?resource_type=issue'] = [
+    { id: 'draft', name: 'Draft' }, { id: 'alpha', name: 'Product-Alpha' }, { id: 'beta', name: 'Product-Beta' }
+  ];
+  // A missing other fallback must not block an explicit, supported product selection.
+  const preview = await previewDraft(c, { ...input, project_id: 'project', label_ids: ['draft', 'alpha', 'beta'] }, api);
+  assert.equal(preview.issue.priority, 'low');
+  assert.equal(preview.display.project, 'Project');
+  assert.deepEqual(preview.display.labels, ['Draft', 'Product-Alpha', 'Product-Beta']);
+  assert.equal(calls.every(call => call.method === 'GET'), true);
+  await createDraft(c, { key: input.key, preview_id: preview.preview_id, confirmed: true }, api);
+  const posts = calls.filter(call => call.method === 'POST');
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].body.project_id, 'project');
+  assert.deepEqual(posts[0].body.label_ids, ['draft', 'alpha', 'beta']);
+});
+
+test('explicit deployment priority survives the lower generic default and user choice can override it', async t => {
+  const { c, api } = fixture(t);
+  c.draftTask.priority = 'medium';
+  assert.equal((await previewDraft(c, input, api)).issue.priority, 'medium');
+  assert.equal((await previewDraft(c, { ...input, priority: 'low' }, api)).issue.priority, 'low');
 });

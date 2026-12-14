@@ -19,7 +19,7 @@
   "projectLabelPrefix": "",
   "draftTask": {
     "status": "backlog",
-    "priority": "medium",
+    "priority": "low",
     "labelNames": []
   },
   "sourceClient": "antigravity",

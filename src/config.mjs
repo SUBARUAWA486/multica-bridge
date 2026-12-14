@@ -32,7 +32,7 @@ export function loadConfig(file = configFile) {
 export function configPaths(c) { return { bindings: path.join(c.stateDir, 'bindings'), lock: path.join(c.stateDir, 'daemon.lock'), health: path.join(c.stateDir, 'health.json'), stop: path.join(c.stateDir, 'stop'), log: path.join(c.stateDir, 'daemon.log') }; }
 export const defaultCodexHome = path.join(homedir(), '.codex');
 
-export const draftDefaults = Object.freeze({ status: 'backlog', priority: 'medium', labelNames: Object.freeze([]) });
+export const draftDefaults = Object.freeze({ status: 'backlog', priority: 'low', labelNames: Object.freeze([]) });
 export function draftPolicy(config) {
   if (config.draftTask !== undefined && (!config.draftTask || typeof config.draftTask !== 'object' || Array.isArray(config.draftTask))) throw new Error('draftTask must be an object.');
   if (Object.keys(config.draftTask ?? {}).some(key => !Object.hasOwn(draftDefaults, key))) throw new Error('Unknown draftTask setting.');

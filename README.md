@@ -55,8 +55,11 @@ Creating a child never changes an existing chat's target. Platform project means
 identify affected systems and allow multiple selections; code repository means Git.
 
 Ordinary tasks default to Todo, low priority and a human owner. Drafts default to
-Backlog, medium priority and no project or labels; `draftTask` config can set team
-defaults. The agent can move work to in progress or review; you decide completion.
+Backlog and low priority; `draftTask` config can override defaults and supply team labels.
+When ownership is clear, the agent suggests a platform project and product labels
+in the same preview. Unclear fields can stay unset or use a configured other label.
+Specific products replace other while retaining the draft marker.
+The agent can move work to in progress or review; you decide completion.
 Summary and Notes are required. Draft `notes` must be explicit and nonempty;
 use `暂无` when there is nothing to add. Proposed substantive notes need confirmation.
 

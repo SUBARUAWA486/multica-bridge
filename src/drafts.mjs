@@ -28,7 +28,7 @@ export async function previewDraft(c, a, api = new API(c)) {
     const policy = draftPolicy(c);
     const [statuses, labels, members, me, selectedProject] = await Promise.all([
       taskOptions(c, 'statuses', api), taskOptions(c, 'labels', api), taskOptions(c, 'members', api), api.request('GET', '/api/me'),
-      // Drafts have no project by default. Resolve an explicit project directly,
+      // Resolve a proposed project directly for the user-confirmed preview,
       // so unrelated project-list pagination cannot block the preview.
       a.project_id ? api.request('GET', `/api/projects/${encodeURIComponent(a.project_id)}`) : null
     ]);
@@ -53,7 +53,7 @@ export async function previewDraft(c, a, api = new API(c)) {
       target: { serverUrl: c.serverUrl, workspaceId: c.workspaceId, creatorId: me.id },
       display: { status: status.name, assignee: assignee.name, creator: me.name ?? me.id, project: project?.title ?? null, labels: selectedLabels.map(label => label.name) } };
     writeJson(file, preview);
-    return { ...preview, guidance: '展示完整预览，等待用户确认后将 key 和 preview_id 原样传入 create_draft_task。修改后必须重新预览。未设置所属项目是草稿默认行为。' };
+    return { ...preview, guidance: '展示完整预览，等待用户确认后将 key 和 preview_id 原样传入 create_draft_task。建议理由与完整预览一并展示，一次确认即可；修改后必须重新预览。平台项目与产品标签分别判断，无法确定的归属可留空。' };
   } finally { release(); }
 }
 export async function createDraft(c, a, api = new API(c)) {

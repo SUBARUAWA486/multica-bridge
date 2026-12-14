@@ -46,6 +46,7 @@ missing prerequisite. Do not copy the token into bridge config.
 Optional settings can stay at their example values:
 
 - `localWorkspaceRoot`: local project path to mask in uploaded output.
+- `draftTask`: draft defaults (Backlog, low priority); `labelNames` can hold a draft marker and an other product fallback. Inspect effective values with `get_status.draftTask`.
 - `toolPayloads`: include tool arguments/results; defaults to false.
 - `projectLabelPrefix`: optional hint for your workspace's product-label convention (legacy config name).
 - `privacy`: opt-in email/private-address masking; defaults to false.

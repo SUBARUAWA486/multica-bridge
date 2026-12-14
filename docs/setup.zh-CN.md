@@ -44,6 +44,7 @@ cp config.example.json config.local.json
 其他字段可先保留示例值：
 
 - `localWorkspaceRoot`：需要在上传内容中隐藏的本地项目路径。
+- `draftTask`：草稿默认待规划、低优先级；`labelNames` 可配置草稿标识和 other 产品兜底。生效值见 `get_status.draftTask`。
 - `toolPayloads`：是否上传工具参数和结果，默认关闭。
 - `projectLabelPrefix`：可选的产品标签前缀提示（沿用现有配置名）。
 - `privacy`：可选的邮箱、内网地址过滤，默认关闭。

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { configPaths, projectDir, configFile } from './config.mjs';
+import { configPaths, projectDir, configFile, draftPolicy } from './config.mjs';
 import { readJson, writeJson } from './storage.mjs';
 import { bindingFile, getBindings, summary } from './bindings.mjs';
 import { ensureProfiles, listProfiles, getProfile, saveProfile, setDefaultProfile } from './profiles.mjs';
@@ -18,7 +18,7 @@ export function status(c) {
     mode: 'current_chat', sourceClient: c.sourceClient ?? 'codex', strictSyncControlsAvailable: true,
     defaultProfile: readJson(path.join(c.stateDir, 'settings.json'), {}).defaultProfile ?? c.defaultProfile ?? 'general', sharedRuntimeId: registry.runtimeId, registryError: registry.lastError ?? null,
     profiles: listProfiles(c).map(p => ({ key: p.key, name: p.versions.at(-1).settings.name, version: p.versions.at(-1).version, remote: registry.agents?.[p.key] })),
-    autoDiscover: c.autoDiscover, toolPayloads: c.toolPayloads,
+    autoDiscover: c.autoDiscover, toolPayloads: c.toolPayloads, draftTask: draftPolicy(c),
     followMultica: Boolean(c.clientPresence?.enabled), closedContentPolicy: c.clientPresence?.enabled ? 'skip' : null,
     daemon: health ? { ...health, fresh: Date.now() - Date.parse(health.at) < 20000 } : { running: false },
     bindings: getBindings(c).map(b => summary(c, b)) };

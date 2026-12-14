@@ -34,10 +34,10 @@ const controls = { thread_id: z.string().uuid(), request_id: z.string().uuid().o
 tool('get_status', '查看 bridge 目标、连接及绑定状态，不返回凭据或任务交接提示。', {}, c => status(c), true);
 tool('get_workflow', '简短说明当前聊天同步的用法及边界，无需每轮重复读取。', {}, () => workflow, true, false);
 tool('get_task_options', '按需查询当前工作区可用状态、项目、标签或成员。负责人使用 user_id；项目工作流可能限制状态，最终以创建接口校验为准。创建时一次建议平台项目归属、全部涉及产品标签（可多选）及任务性质标签；产品标签提示不替代完整列表。不返回邮箱或凭据。', { kind: z.enum(['statuses', 'projects', 'labels', 'members']) }, (c, a) => taskOptions(c, a.kind), true);
-tool('preview_draft_task', '生成草稿任务预览，不创建平台任务。用于尚需调研的需求；从用户上下文提取指派人，未提供则省略 assignee_id 以使用自己。用户明确指定的字段覆盖配置默认值。缺少标签返回 needs_labels 及缺失名称；向用户建议创建，等待用户同意后处理并重新预览，不自动创建。', {
+tool('preview_draft_task', '生成草稿预览，不创建任务。遵循 get_workflow 草稿规则：get_status.draftTask 提供生效默认值；方向明确时查询实际项目和标签并主动建议，模糊时允许项目留空、采用已配置的 other 兜底。完整预览含建议与简短理由，一次确认后再创建。默认低优先级，部署配置或用户明确选择可覆盖。负责人未提供则使用自己。缺失标签返回 needs_labels，需用户同意后创建并重新预览。', {
   key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), title: z.string().min(1).max(500), summary: z.string().trim().min(1), notes: z.string().trim().min(1).describe('必填备注；没有补充时显式填写暂无，不自动补齐。'),
-  assignee_id: z.string().uuid().optional(), project_id: z.string().uuid().nullable().optional(), status: z.string().min(1).optional(),
-  priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional(), label_ids: z.array(z.string().uuid()).optional()
+  assignee_id: z.string().uuid().optional(), project_id: z.string().uuid().nullable().optional().describe('有依据时建议实际平台项目；无法判断或用户要求不设时留空，与产品标签分别判断。'), status: z.string().min(1).optional(),
+  priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional().describe('省略则使用 get_status.draftTask.priority，通用默认 low；不自行推断优先级。'), label_ids: z.array(z.string().uuid()).optional().describe('完整标签集合，整组替换默认值。推荐具体产品时替换 other 并保留 Draft 等非产品默认标签；用户明确要求清空时可传 []。')
 }, (c, a) => previewDraft(c, a));
 tool('create_draft_task', '用户确认完整预览后创建草稿任务，仅提交已保存的预览。修改后需重新预览；相同 key 重试不重复创建，不关联聊天、不启动同步或 agent。', {
   key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), preview_id: z.string().uuid(), confirmed: z.literal(true)

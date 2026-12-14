@@ -43,12 +43,15 @@ test('synthetic development API integration: official MCP preview, confirmation 
     env: { ...process.env, MULTICA_BRIDGE_CONFIG: config }, stderr: 'pipe' });
   const client = new Client({ name: 'draft-integration', version: '1' });
   t.after(() => client.close()); await client.connect(transport);
+  const statusResult = await client.callTool({ name: 'get_status', arguments: {} });
+  assert.equal(statusResult.isError, undefined);
+  assert.deepEqual(JSON.parse(statusResult.content[0].text).draftTask, { status: 'backlog', priority: 'low', labelNames: ['Draft', 'Ω-other'] });
   const previewResult = await client.callTool({ name: 'preview_draft_task', arguments: { key: 'research', title: 'Research', summary: 'Investigate the request.', notes: '暂无' } });
   assert.equal(previewResult.isError, undefined);
   const preview = JSON.parse(previewResult.content[0].text);
   assert.equal(calls.every(call => call.method === 'GET'), true);
   assert.equal(preview.issue.assignee_id, self);
-  assert.equal(preview.issue.status, 'backlog'); assert.equal(preview.issue.priority, 'medium');
+  assert.equal(preview.issue.status, 'backlog'); assert.equal(preview.issue.priority, 'low');
   assert.deepEqual(preview.issue.label_ids, [draft, other]);
   const args = { key: 'research', preview_id: preview.preview_id, confirmed: true };
   for (let n = 0; n < 2; n++) {
@@ -60,5 +63,6 @@ test('synthetic development API integration: official MCP preview, confirmation 
   assert.equal(calls.at(-1).url, '/api/issues');
   assert.equal(calls.at(-1).body.assignee_type, 'member');
   assert.equal(calls.at(-1).body.pr_auto_complete_disabled, true);
-  assert.equal(fs.existsSync(path.join(c.stateDir, 'bindings')), false);
+  assert.deepEqual(fs.readdirSync(path.join(c.stateDir, 'bindings')), []);
+  assert.equal(fs.existsSync(path.join(c.stateDir, 'daemon.lock')), false);
 });

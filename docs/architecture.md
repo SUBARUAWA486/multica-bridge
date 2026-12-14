@@ -108,7 +108,7 @@ development-only integration procedures.
 
 ## Draft initialization
 
-`drafts.mjs` resolves configurable defaults and explicit choices against current workspace options, saves a private immutable preview snapshot under `stateDir/drafts`, and returns a preview ID. A per-key lock fences preview replacement and confirmed creation. Creation accepts only the current preview ID and explicit confirmation, then delegates to `prepareTask` for durable unknown-outcome protection and attribute verification. It does not connect a Chat or invoke transport operations. Preview state is retained for idempotent retries. Policy is shared through `workflow.mjs`; configuration validation and defaults live in `config.mjs`.
+`drafts.mjs` resolves configurable defaults and proposed or explicit choices against current workspace options, saves a private immutable preview snapshot under `stateDir/drafts`, and returns a preview ID. A per-key lock fences preview replacement and confirmed creation. Creation accepts only the current preview ID and explicit confirmation, then delegates to `prepareTask` for durable unknown-outcome protection and attribute verification. The agent proposes supported project/product ownership in the same preview; uncertain fields may remain unset with a configured other product-label fallback. Generic priority is low, with explicit deployment and user overrides preserved. get_status exposes effective draft defaults so complete label selections can retain the draft marker when replacing other. It does not connect a Chat or invoke transport operations. Preview state is retained for idempotent retries. Policy is shared through `workflow.mjs`; configuration validation and defaults live in `config.mjs`.
 
 ## Antigravity source adapter
 
