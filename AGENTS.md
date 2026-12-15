@@ -4,6 +4,8 @@
 
 Mirror explicitly selected output from the configured client (Codex or Antigravity) through Multica APIs; never start another model or change client permissions. The current chat is the work and control entry. Task metadata needs only a short title and a concise description with mandatory Summary and Notes sections, never a child-chat handoff template.
 
+Prefer `[Functional area] Specific change` for generated task titles, e.g. `[Workloads] Support rollback to a previous revision`. Reuse familiar module or business-area names within the platform project. Name the action and object, problem or outcome. Avoid vague improvements and redundant metadata such as projects, labels, status, priority or parent IDs. Parents state the overall goal and children make sense on their own. Drafts may state an open question. Omit unknown areas without guessing or inserting Other. Respect explicit titles, add no separate title confirmation and leave titles untouched on unrelated updates.
+
 Keep credentials in the existing login profile. Read the Codex index as metadata only; read transcripts only for explicitly selected bindings. No directory discovery, internal approval or subagent mirroring. Exclude injected context and bridge control payloads; replace user input with the fixed placeholder and redact outbound local paths and known secrets.
 
 Persist cursor, queued events, operation identity and fences before network writes. Pause must be daemon-confirmed, not merely submitted. Resume reuses the same Issue/Chat and does not backfill private windows. Do not implement automatic single-turn recovery; the user explicitly resumes.
