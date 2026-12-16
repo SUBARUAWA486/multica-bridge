@@ -43,7 +43,7 @@ test('API errors include actionable server validation detail without returning t
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const api = new API({ serverUrl: 'http://127.0.0.1:' + server.address().port, profilePath, workspaceId: 'test' });
-  await assert.rejects(api.request('POST', '/api/issues', {}), e => {
+  await assert.rejects(api.request('POST', '/api/issues', { description: '## 摘要\n测试\n## 备注\n暂无' }), e => {
     assert.match(e.message, /HTTP 400: invalid_label: label not found/);
     assert.equal(/MUST_NOT_RETURN|example|abcdefghijklmnop/.test(e.message), false);
     assert.equal(e.status, 400); return true;
@@ -63,4 +63,34 @@ test('HTTP payload is redacted before reaching the server while authentication r
   await api.request('POST', '/api/daemon/tasks/task/messages', { messages: [{ seq: 1, input: { password: 'nested-secret' }, output: token + ' password=printed-secret' }], expected_revision: 4 });
   assert.equal(received.auth, 'Bearer ' + token); assert.equal(received.body.expected_revision, 4);
   const wire = JSON.stringify(received.body); for (const value of [token, 'nested-secret', 'printed-secret']) assert.equal(wire.includes(value), false);
+});
+
+test('optional content preservation stops changed payloads before dispatch and distinguishes HTTP errors', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-api-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const profilePath = path.join(dir, 'profile.json');
+  const token = 'fixture-only-user-token';
+  fs.writeFileSync(profilePath, JSON.stringify({ token }));
+  let count = 0;
+  const server = http.createServer((req, res) => {
+    count++;
+    res.statusCode = Number(req.url.slice(1));
+    res.end(JSON.stringify({ error: token }));
+  });
+  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const api = new API({ serverUrl: 'http://127.0.0.1:' + server.address().port, profilePath, workspaceId: 'test' });
+  const options = { requireUnchanged: true };
+  await assert.rejects(api.request('POST', '/403', { content: token }, options),
+    e => e.code === 'CONTENT_FILTERED' && e.requestDelivery === 'not_sent' && !e.message.includes(token));
+  await assert.rejects(api.request('POST', '/api/issues?x=y', { description: 'missing sections' }),
+    e => e.requestDelivery === 'not_sent' && e.message.includes('备注'));
+  assert.equal(count, 0);
+  for (const [status, category] of [[401, 'authentication'], [403, 'permission'], [404, 'not_found'],
+    [409, 'conflict'], [422, 'validation'], [429, 'rate_limit'], [503, 'server']]) {
+    await assert.rejects(api.request('POST', '/' + status, { content: 'unchanged' }, options),
+      e => e.status === status && e.category === category && e.requestDelivery === 'responded'
+        && !e.message.includes(token) && e.retryable === (status >= 429));
+  }
+  assert.equal(count, 7);
 });

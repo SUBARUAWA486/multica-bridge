@@ -145,3 +145,11 @@ remain paused until you ask to resume.
 
 See [compatibility](compatibility.md) for supported record shapes and API limits,
 and [security](../SECURITY.md) before syncing sensitive work.
+
+### Optional label hints
+
+`labelHints` accepts `productPrefix`, `fallbackProduct` and `draft` names.
+When the prefix is omitted, the existing `projectLabelPrefix` applies.
+An empty prefix disables suggestions. `suggestedProductLabels` and its legacy
+alias `suggestedProjectLabels` contain the same candidates. Always consult
+the full label list. Hints leave `draftTask.labelNames` and selection unchanged.

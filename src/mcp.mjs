@@ -1,4 +1,5 @@
 import { descriptionHint, hasTaskSections, notesHint } from './description.mjs';
+import { APIError } from './api.mjs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -22,8 +23,10 @@ function tool(name, description, schema, fn, readOnlyHint = false, needsConfig =
       if (c && name !== 'pause_sync') await ensureDaemon(c);
       return { content: [{ type: 'text', text: JSON.stringify(await fn(c, args)) }] }; }
     catch (e) {
-      const text = e.code === 'LOCAL_TASK_NOT_FOUND'
-        ? JSON.stringify({ code: e.code, key: e.key, guidance: e.message }) : e.message;
+      let text = e.message;
+      if (e.code === 'LOCAL_TASK_NOT_FOUND') text = JSON.stringify({ code: e.code, key: e.key, guidance: e.message });
+      if (e instanceof APIError) text = JSON.stringify({ status: e.status, category: e.category,
+        requestDelivery: e.requestDelivery, message: e.message });
       return { isError: true, content: [{ type: 'text', text }] };
     }
   });

@@ -128,3 +128,20 @@ Hook capture errors report diagnostics and preserve the host's default execution
 and permission policy. Draft creation initializes local metadata without starting
 transport. Protocol-specific constants stay in the adapter; team label names
 belong to deployment configuration.
+
+## Workflow discovery and direct API calls
+
+MCP advertises a short set of persistent instructions. Calling `get_workflow`
+without arguments still returns all policies. A `topic` selects one view from
+`task_creation`, `task_update`, `draft`, `sync`, `api_access` or `bulk_operations`.
+Topic selection is local and performs no platform requests. The model chooses
+the scope and verification strategy for bulk operations.
+
+`get_status.apiAccess` points to the config loader, client and
+[API examples](api-reference.md). Direct calls share the client gate and
+outbound filter. Known issue creation and description edits require nonempty
+Summary and Notes sections. Other metadata edits leave the description alone.
+The optional `requireUnchanged` request flag checks for changes caused by the
+outbound filter before dispatch. HTTP errors have a status and category.
+A received error response and an unconfirmed write are distinct observations.
+Neither authorizes automatically replaying a write.

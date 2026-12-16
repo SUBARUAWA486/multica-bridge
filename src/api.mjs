@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { checkIssueDescription } from './description.mjs';
 import { readJson } from './storage.mjs';
 import http from 'node:http';
@@ -5,8 +6,17 @@ import https from 'node:https';
 import { ClientGate, ClientClosedError } from './client-gate.mjs';
 import { publicText, outboundBody } from './privacy.mjs';
 
+const categories = {
+  401: 'authentication', 403: 'permission', 404: 'not_found', 409: 'conflict',
+  422: 'validation', 429: 'rate_limit'
+};
 export class APIError extends Error {
-  constructor(method, endpoint, status, detail = '') { super(`${method} ${endpoint}: HTTP ${status}${detail ? ': ' + detail : ''}`); this.status = status; this.retryable = status === 429 || status >= 500; }
+  constructor(method, endpoint, status, detail = '') {
+    super(`${method} ${endpoint}: HTTP ${status}${detail ? ': ' + detail : ''}`);
+    this.status = status;
+    this.category = categories[status] ?? (status >= 500 ? 'server' : 'http');
+    this.retryable = status === 429 || status >= 500;
+  }
 }
 export class API {
   constructor(config, options = {}) { this.config = config; this.gate = options.gate ?? new ClientGate(config); }
@@ -20,6 +30,11 @@ export class API {
       const privacy = { ...this.config, knownSecrets: [token] };
       const url = new URL(this.config.serverUrl.replace(/\/$/, '') + endpoint);
       const filtered = outboundBody(body, privacy);
+      // Compare against the actual outbound filter, including the current login token.
+      if (options.requireUnchanged && !isDeepStrictEqual(body, filtered)) {
+        throw Object.assign(new Error('Privacy filtering would change the request. No data sent.'),
+          { code: 'CONTENT_FILTERED', retryable: false });
+      }
       checkIssueDescription(method.toUpperCase(), endpoint.split(/[?#]/, 1)[0], filtered);
       const payload = filtered === undefined ? undefined : JSON.stringify(filtered);
       return await new Promise((resolve, reject) => {
@@ -48,7 +63,9 @@ export class API {
       });
     } catch (error) {
       const e = clientSignal?.aborted ? new ClientClosedError() : error;
-      e.requestDelivery = dispatched ? 'unknown' : 'not_sent'; throw e;
+      // A received HTTP error does not establish whether a write committed.
+      e.requestDelivery = e instanceof APIError ? 'responded' : dispatched ? 'unknown' : 'not_sent';
+      throw e;
     }
   }
 }
