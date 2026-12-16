@@ -15,7 +15,7 @@ test('official MCP client discovers scoped control tools without exposing creden
     assert.deepEqual(JSON.parse(rules.content[0].text), workflow);
     assert.ok(mcpInstructions.length < 1000);
     assert.ok(mcpInstructions.includes('pause_sync'));
-    for (const topic of ['task_creation', 'task_update', 'draft', 'sync', 'api_access']) {
+    for (const topic of ['task_creation', 'task_update', 'draft', 'sync', 'api_access', 'bulk_operations']) {
       const part = await client.callTool({ name: 'get_workflow', arguments: { topic } });
       const view = JSON.parse(part.content[0].text);
       assert.ok(Object.keys(view).length && Object.keys(view).length < Object.keys(workflow).length);
