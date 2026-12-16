@@ -26,6 +26,9 @@ is provided.
 - Internal-address and email masking are optional and disabled by default, because
   masking URLs may break task/Chat links. Profile tokens remain in the HTTP auth
   header for authentication; they are masked when found in business content.
+- For direct API calls, `{ requireUnchanged: true }` stops dispatch if the
+  outbound filter would change the supplied body. It cannot detect earlier edits
+  or verify what the server ultimately stores. See the [API guide](docs/api-reference.md).
 - IDs and optimistic-concurrency bases are not rewritten. A description-base
   value can resend existing remote content to the same server.
 - Multica controls server-side visibility. A private mirror agent is not a promise
@@ -35,4 +38,4 @@ is provided.
   system's responsibility.
 
 Only the current source snapshot is maintained; compatibility with every supported client
-build or Multica deployment has not been established. See docs/compatibility.md.
+build or Multica deployment has not been established. See [compatibility](docs/compatibility.md).

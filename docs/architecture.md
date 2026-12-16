@@ -13,6 +13,7 @@ Source modules remain flat; there is no build layer or monorepo framework.
 | source / windows | Client record adapters, window boundaries, newly eligible events |
 | client-gate / client-lifecycle | Exact process-presence checks, network gating and closed-period skipping |
 | tasks | Task/child-task metadata, association and comments |
+| description | Shared Summary and Notes validation for MCP and known API writes |
 | registry / profiles | Shared private runtime, mirror identity and configuration versions |
 | api / privacy / secret-patterns | HTTP, outbound redaction and attributed token-format rules |
 | config / storage | Deployment configuration, atomic JSON writes and process locks |
@@ -20,7 +21,7 @@ Source modules remain flat; there is no build layer or monorepo framework.
 `engine` and `operations` import the independent `bindings` and `fences` modules,
 not each other. MCP and CLI entry paths and the on-disk sync format remain stable.
 Deployment data is kept separate from source; no real server or workspace is
-encoded in the public configuration example. Optional project-label hints belong
+encoded in the public configuration example. Optional product-label hints belong
 to deployment configuration rather than the generic model workflow.
 
 ## Data path
@@ -103,7 +104,7 @@ filesystem isolation or server-blind encryption is provided.
 
 API readback confirms stored data, not page rendering or another client's receipt.
 Visibility and retention are ultimately controlled by the configured server.
-See SECURITY.md for operational limits and docs/testing.md for regression and
+See [security](../SECURITY.md) for operational limits and [testing](testing.md) for regression and
 development-only integration procedures.
 
 ## Draft initialization

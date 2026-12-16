@@ -16,6 +16,15 @@ independent MCP process and daemon against a loopback development API. It verifi
 child Chat ownership, unchanged parent state, pause/resume and outbound privacy.
 Do not replace fixtures with real customer or personal records.
 
+## Documentation review
+
+Run `node src/cli.mjs workflow` to compare the full policy with the docs.
+The MCP tests check topic selection, tool discovery and required fields without a login.
+Use `loadConfig(file)` on `config.example.json` and `docs/examples/antigravity-bridge.json`
+to check config shape. Loading examples does not verify authentication or local paths.
+When checking example commands, use synthetic config and a loopback fixture.
+Never start a production sync to test documentation.
+
 ## Development integration
 
 Create a private development config outside the repository from config.example.json,

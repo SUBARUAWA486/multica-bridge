@@ -10,14 +10,16 @@ no build step and no bridge HTTP port to expose.
 
 ## 1. Prepare
 
-Download or clone this repository and open its directory in Codex. Check
-`node --version` is 24 or later, then run the following. Skip clone/cd if the repository is already open:
+Check that `node --version` reports 24 or later. For a first installation, run the commands below.
+Skip `git clone` and `cd` if you are in the repository root. Skip the copy step if you use an external config.
 
 ```sh
 git clone https://github.com/SUBARUAWA486/multica-bridge.git
 cd multica-bridge
-npm ci
-cp config.example.json config.local.json
+npm ci --omit=dev --ignore-scripts
+if [ -z "${MULTICA_BRIDGE_CONFIG:-}" ] && [ ! -e config.local.json ]; then
+  cp config.example.json config.local.json
+fi
 ```
 
 `config.local.json` is ignored by Git. Keep login profiles and runtime state
@@ -26,7 +28,7 @@ config and state rather than creating a second runtime.
 
 ## 2. Configure
 
-Edit `config.local.json`; replace the example values with actual deployment data.
+Edit your chosen config file and replace all placeholders with actual deployment data.
 Paths must be absolute; do not use literal `~` or `$HOME` in JSON.
 
 | Required field | Value |
@@ -43,10 +45,10 @@ print the profile's token. Do not guess workspace IDs or silently choose another
 server. If the profile or required records cannot be found, stop and report the
 missing prerequisite. Do not copy the token into bridge config.
 
-Optional settings can stay at their example values:
+### Optional settings
 
-- `localWorkspaceRoot`: local project path to mask in uploaded output.
-- `draftTask`: draft defaults (Backlog, low priority); `labelNames` can hold a draft marker and an other product fallback. Inspect effective values with `get_status.draftTask`.
+- `localWorkspaceRoot` masks a local project root. Omit it to default to the home directory.
+- `draftTask`: draft defaults (Backlog, low priority); `labelNames` can hold a draft marker and a fallback product label. Inspect effective values with `get_status.draftTask`.
 - `toolPayloads`: include tool arguments/results; defaults to false.
 - `projectLabelPrefix`: optional hint for your workspace's product-label convention (legacy config name).
 - `privacy`: opt-in email/private-address masking; defaults to false.
@@ -57,6 +59,29 @@ Optional settings can stay at their example values:
 For a config outside this repository, set `MULTICA_BRIDGE_CONFIG` to its absolute
 path in both MCP and CLI environments. It otherwise defaults to `config.local.json`
 in this repository, regardless of the calling chat's directory.
+
+### Optional label hints
+
+`labelHints` accepts `productPrefix`, `fallbackProduct` and `draft` names.
+When the prefix is omitted, the existing `projectLabelPrefix` applies.
+An empty prefix disables suggestions. `suggestedProductLabels` and its legacy
+alias `suggestedProjectLabels` contain the same candidates. Always consult
+the full label list. Hints leave `draftTask.labelNames` and selection unchanged.
+
+Optional configuration fragment. Replace names with existing workspace labels. Omit `draftTask` for hints alone.
+
+```json
+{
+  "labelHints": {
+    "productPrefix": "Product-",
+    "fallbackProduct": "Product-Other",
+    "draft": "Draft"
+  },
+  "draftTask": {
+    "labelNames": ["Draft", "Product-Other"]
+  }
+}
+```
 
 ## 3. Register MCP
 
@@ -94,6 +119,8 @@ codex mcp add multica_bridge \
 
 ## 4. Verify
 
+Check API access and daemon health without creating a task. See the [API reference (中文)](api-reference.md).
+
 Ask the agent to call `get_workflow`, `get_status`, `get_task_options(kind=labels)`,
 and `start_bridge`, then inspect `get_status` again:
 
@@ -105,7 +132,7 @@ and `start_bridge`, then inspect `get_status` again:
 Local status alone does not prove authentication. MCP discovery works without
 credentials; successful authenticated requests are also needed.
 
-Finally use a disposable chat/task: explicitly request connection, wait for
+Only with explicit consent, test sync in a separate disposable chat and task. Explicitly request connection, wait for
 `confirmed`, produce a harmless reply, and check server readback with
 `get_sync_status` using `verify_remote=true`. Then pause, wait for `confirmed`,
 and resume. Confirm the same remote Chat is retained. Readback verifies storage,
@@ -131,25 +158,22 @@ Use `"action":"resume"` to resume, or `"action":"connect"` with an existing task
 `"key"` for the first connection. If pause returns `pending`, poll
 `operation <request-id>` until `confirmed`.
 
-CLI task/sync operations also accept local JSON files;
-argument schemas are in `src/mcp.mjs` and the workflow is available without login.
+See `src/cli.mjs` for CLI arguments. For example, `update-task <local-key> <file>`
+accepts a flat JSON object such as `{"title":"[Navigation] Fix menu overlap"}`.
+The MCP `update_task` equivalent is
+`{"key":"local-example","fields":{"title":"[Navigation] Fix menu overlap"}}`.
+Use the Bridge local key here. A platform issue number may have no local mapping.
+The CLI `workflow` command works without login.
 For Multica operations not exposed as tools, the agent can use `get_status.apiAccess`
 and the existing API client. Report API errors; do not request application control
 just because a tool is missing.
 
-Before updating transport code, pause active syncs and request daemon shutdown.
-Preserve configuration and `stateDir`, update source, run `npm ci`, then start the
-bridge and inspect status. Reconnect MCP after tool or instruction changes.
-A stopped daemon cannot process pause confirmations. Explicitly paused chats
-remain paused until you ask to resume.
+Follow these steps even for a same-version revision. Version checks alone cannot detect it.
+
+1. Pause each active sync and wait for every pause to return `confirmed`.
+2. Request `shutdown` and wait for the daemon to exit. Keep your private config and `stateDir`.
+3. Update the source, run `npm ci --omit=dev --ignore-scripts` and reconnect MCP.
+4. Start the daemon and verify connectivity. Resume paused chats only on explicit request.
 
 See [compatibility](compatibility.md) for supported record shapes and API limits,
 and [security](../SECURITY.md) before syncing sensitive work.
-
-### Optional label hints
-
-`labelHints` accepts `productPrefix`, `fallbackProduct` and `draft` names.
-When the prefix is omitted, the existing `projectLabelPrefix` applies.
-An empty prefix disables suggestions. `suggestedProductLabels` and its legacy
-alias `suggestedProjectLabels` contain the same candidates. Always consult
-the full label list. Hints leave `draftTask.labelNames` and selection unchanged.

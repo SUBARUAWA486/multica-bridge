@@ -2,21 +2,13 @@
 
 [简体中文](README.zh-CN.md)
 
-**Work with your agent. Share progress in Multica.**
+Manage [Multica](https://github.com/multica-ai/multica) tasks from **Codex or Antigravity**.
+You can also share subsequent progress from a selected chat with your team.
 
-A small, unofficial local bridge built on [Multica](https://github.com/multica-ai/multica).
-Use **Codex or Antigravity** for conversation and execution; keep team tasks and
-progress in Multica. The agent follows a lightweight workflow through MCP tools
-and the authenticated API. The bridge mirrors selected output without running
-another model.
+This unofficial local bridge runs without starting another model.
+**Only chats you explicitly connect are synced.** Creating a task alone leaves the chat disconnected.
 
-```mermaid
-flowchart LR
-    You[You] <--> Client[Codex or Antigravity]
-    Client -->|Task operations: MCP or API| Multica[Multica: team tasks and progress]
-    Client -->|Selected output| Bridge[Local bridge]
-    Bridge -->|Filter and mirror| Multica
-```
+[Install](INSTALL.md) · [Everyday use](#everyday-use) · [API reference (中文)](docs/api-reference.md) · [Security](SECURITY.md)
 
 ## Get started
 
@@ -37,42 +29,60 @@ its hooks, and a separate private configuration/state directory. Its real-client
 transcript compatibility still needs validation; synthetic integration tests pass.
 Multica runs separately; the bridge needs no build step or exposed HTTP port.
 
-After an upgrade and MCP reconnection, a running Bridge daemon with a different version is gracefully restarted to match; configuration and synchronization state are preserved.
+For upgrades, [preserve your config and state](docs/setup.md#manual-fallback-and-updates).
+Reconnect MCP and restart a running daemon even for a same-version revision.
 
 ## Everyday use
 
-- **“Create a Multica task for this work and start syncing.”** Confirm the proposed
-  platform project, affected product labels, and task-nature label together.
-- **“Pause Multica sync.”** Send separately; wait for confirmed pause before private discussion.
-- **“Resume Multica sync.”** Keep the same task and Chat, without uploading the paused interval.
-- **“Preview this request as a draft.”** Review the saved preview, then confirm creation.
-  Draft creation does not connect a chat or start synchronization.
+| Ask your agent | What happens |
+| --- | --- |
+| “Create a task for this work without syncing.” | Review the project, affected products and type of work together. The agent returns a task link. |
+| “Preview this request as a draft.” | Review the full preview before creation. Changes require a new preview. |
+| “Only check workspace titles and labels.” | The agent reports findings. Specify the scope separately for any bulk changes. |
+| “Connect this chat to the selected task and start syncing.” | After confirmation, subsequent output is mirrored and the client attempts to prefix the chat title with `M-`. |
+| “Pause Multica sync.” | Send separately. Wait for `confirmed` before discussing private material. |
+| “Resume Multica sync.” | Reuse the same task and Chat without uploading the paused interval. |
 
-One chat binds one explicitly selected task. Work on children within an existing
-parent chat stays in that parent Chat. A new independent chat can explicitly bind
-a child task and sync to its own Chat, without copying records to the parent.
-Creating a child never changes an existing chat's target. Platform project means task ownership in Multica; product labels
-identify affected systems and allow multiple selections; code repository means Git.
+### Task content
 
-Ordinary tasks default to Todo, low priority and a human owner. Drafts default to
-Backlog and low priority; `draftTask` config can override defaults and supply team labels.
-When ownership is clear, the agent suggests a platform project and product labels
-in the same preview. Unclear fields can stay unset or use a configured other label.
-Specific products replace other while retaining the draft marker.
-The agent can move work to in progress or review; you decide completion.
-Summary and Notes are required. Draft `notes` must be explicit and nonempty;
-use `暂无` when there is nothing to add. Proposed substantive notes need confirmation.
+Prefer `[Functional area] Specific change`, for example `[Workloads] Support rollback to a prior revision`.
+You can supply your own title and wording. Creation and description edits require both literal
+Chinese headings and nonempty content. Metadata-only edits leave the description intact.
 
-Only explicitly connected chats sync. User input becomes `用户消息`; replies can
-still quote it. Synchronization and redaction are best effort; your configured
-server receives the uploaded content. See [security](SECURITY.md) and
-[compatibility](docs/compatibility.md). Start with a disposable task.
+```markdown
+## 摘要
+Recover from deploying the wrong version by selecting a previous revision and rolling back.
 
-Mirror profiles configure platform display name, description and mirror instructions,
-not client models or skills. Final replies can optionally be copied to the explicitly
-bound task's comments, whether parent or child. This is a one-time choice for that
-task, default off; comments are not copied to its parent or other children.
-Both clients receive guidance to add `M-` to the current chat title through their own native capability. The caller performs the rename; failures are reported without stopping sync.
+## 备注
+暂无
+```
+
+The agent suggests relevant details such as reproduction steps or compatibility limits.
+Keep notes short. Use `暂无` when there is nothing to add. Confirm substantive notes proposed by the agent.
+Choose one owning project, all affected products and usually one task type.
+The project description provides context. Its lead does not automatically become the assignee.
+
+Ordinary tasks default to Todo, low priority and the current user. Drafts default to Backlog
+and low priority, configurable via `draftTask`. Unclear ownership may stay unset.
+Specific products replace the fallback while retaining the draft marker.
+The agent can move work to in progress or review. You decide when it is complete.
+
+### What gets shared
+
+One chat binds one task. Work on children in a parent chat stays there.
+Use a separate chat to explicitly sync a child. Publishing final replies as comments on the
+bound task is an opt-in choice at creation or association time, off by default.
+Mirror profiles control the displayed identity and mirror instructions. They leave client models and skills unchanged.
+
+User input becomes `用户消息`. Replies and tool output can still quote it.
+Tool arguments and results are off by default. Sent or in-flight content cannot be recalled.
+See [security](SECURITY.md) and [compatibility](docs/compatibility.md) for limits on redaction and delivery.
+
+### MCP and API access
+
+The agent uses MCP where applicable and the [authenticated API client](docs/api-reference.md)
+for other operations. No Multica source checkout is required. Your deployment and permissions
+determine the available operations. See [workflow topics](docs/architecture.md#workflow-discovery-and-direct-api-calls).
 
 ## More
 
