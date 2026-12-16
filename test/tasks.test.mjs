@@ -137,3 +137,12 @@ test('project label hints use deployment configuration rather than a hard-coded 
   assert.deepEqual(result.suggestedProjectLabels, [{ id: 'one', name: 'Project-Example' }]);
   assert.equal(result.items.length, 2);
 });
+
+test('API discovery points to bundled modules and a readable reference', async t => {
+  const { status } = await import('../src/control.mjs');
+  const { apiAccess } = status(fixture(t));
+  for (const field of ['clientModule', 'configModule', 'referenceFile']) {
+    assert.ok(path.isAbsolute(apiAccess[field]));
+    assert.ok(fs.statSync(apiAccess[field]).isFile());
+  }
+});

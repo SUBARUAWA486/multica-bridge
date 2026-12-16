@@ -14,7 +14,9 @@ export function status(c) {
   const health = readJson(configPaths(c).health, null);
   const registry = readJson(path.join(c.stateDir, 'remote-registry.json'), {});
   return { version: runtimeVersion, serverUrl: c.serverUrl, workspace: c.workspaceSlug,
-    apiAccess: { projectDir, configFile, clientModule: path.join(projectDir, 'src/api.mjs'), guidance: '使用 loadConfig() + new API(config).request(method, endpoint, body)；凭据由 API 内部加载，勿打印。MCP 缺少功能不需要申请应用控制权限。' },
+    apiAccess: { projectDir, configFile, clientModule: path.join(projectDir, 'src/api.mjs'),
+      configModule: path.join(projectDir, 'src/config.mjs'), referenceFile: path.join(projectDir, 'docs/api-reference.md'),
+      guidance: '使用 loadConfig(configFile) + new API(config).request(method, endpoint, body)；凭据由 API 内部加载，勿打印。按需查 referenceFile 和 get_workflow(topic=api_access)，示例不限制接口范围。' },
     mode: 'current_chat', sourceClient: c.sourceClient ?? 'codex', strictSyncControlsAvailable: true,
     defaultProfile: readJson(path.join(c.stateDir, 'settings.json'), {}).defaultProfile ?? c.defaultProfile ?? 'general', sharedRuntimeId: registry.runtimeId, registryError: registry.lastError ?? null,
     profiles: listProfiles(c).map(p => ({ key: p.key, name: p.versions.at(-1).settings.name, version: p.versions.at(-1).version, remote: registry.agents?.[p.key] })),
