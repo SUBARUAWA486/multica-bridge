@@ -146,3 +146,12 @@ test('API discovery points to bundled modules and a readable reference', async t
     assert.ok(fs.statSync(apiAccess[field]).isFile());
   }
 });
+
+test('project options preserve available business context without assuming a lead or exposing resources', async t => {
+  const project = { id: 'p', title: 'Platform', description: 'Platform code only', status: 'planned',
+    lead_type: 'member', lead_id: 'u', workflow_id: null, archived_at: null };
+  const result = await taskOptions(fixture(t), 'projects', { async request() {
+    return { projects: [{ ...project, resources: ['private'] }, { id: 'legacy' }] };
+  } });
+  assert.deepEqual(result.items, [project, { id: 'legacy' }]);
+});
