@@ -1,3 +1,4 @@
+import { checkIssueDescription } from './description.mjs';
 import { readJson } from './storage.mjs';
 import http from 'node:http';
 import https from 'node:https';
@@ -17,7 +18,10 @@ export class API {
       const { token } = readJson(this.config.profilePath);
       if (!token) throw new Error('The configured Multica profile is not authenticated.');
       const privacy = { ...this.config, knownSecrets: [token] };
-      const url = new URL(this.config.serverUrl.replace(/\/$/, '') + endpoint), payload = body === undefined ? undefined : JSON.stringify(outboundBody(body, privacy));
+      const url = new URL(this.config.serverUrl.replace(/\/$/, '') + endpoint);
+      const filtered = outboundBody(body, privacy);
+      checkIssueDescription(method.toUpperCase(), endpoint.split(/[?#]/, 1)[0], filtered);
+      const payload = filtered === undefined ? undefined : JSON.stringify(filtered);
       return await new Promise((resolve, reject) => {
         options.beforeSend?.();
         if (clientSignal.aborted) throw new ClientClosedError();
