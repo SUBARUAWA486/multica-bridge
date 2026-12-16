@@ -134,6 +134,7 @@ test('wrong remote parent is reported as a committed mismatch and never recreate
 test('project label hints use deployment configuration rather than a hard-coded naming convention', async t => {
   const c = { ...fixture(t), projectLabelPrefix: 'Project-' };
   const result = await taskOptions(c, 'labels', { async request() { return { labels: [{id:'one',name:'Project-Example',description:'project',resource_type:'issue'}, {id:'two',name:'BugFix',resource_type:'issue'}] }; } });
+  assert.deepEqual(result.suggestedProductLabels, result.suggestedProjectLabels);
   assert.deepEqual(result.suggestedProjectLabels, [{ id: 'one', name: 'Project-Example' }]);
   assert.equal(result.items.length, 2);
 });
@@ -175,4 +176,13 @@ test('live issue data is distinct from the local title snapshot', async t => {
   assert.equal(result.issue.title, 'renamed');
   assert.equal(result.sources.title, 'local_snapshot');
   assert.equal(result.sources.issue, 'live');
+});
+
+test('label hints are advisory and preserve every live option', async t => {
+  const c = { ...fixture(t), projectLabelPrefix: 'Old-', labelHints: { productPrefix: 'P-', draft: 'Preview', fallbackProduct: 'P-Unknown' } };
+  const labels = [{ id: 'p', name: 'P-App' }, { id: 'x', name: 'Old-App' }, { id: 'y', name: 'Preview' }];
+  const result = await taskOptions(c, 'labels', { async request() { return { labels }; } });
+  assert.deepEqual(result.items, labels);
+  assert.deepEqual(result.suggestedProductLabels, [labels[0]]);
+  assert.deepEqual(result.labelHints, c.labelHints);
 });

@@ -132,3 +132,10 @@ CLI 的任务与同步操作还可接收本地 JSON 参数文件，参数结构�
 手动暂停的聊天重启后仍需明确要求恢复。
 
 记录格式与接口限制见[兼容说明](compatibility.md)，同步敏感工作前请阅读[安全说明](../SECURITY.md)。
+
+### 可选的标签提示
+
+`labelHints` 可包含产品前缀 `productPrefix`、兜底产品名 `fallbackProduct` 和草稿标签名 `draft`。
+前缀缺省时沿用 `projectLabelPrefix`，空字符串关闭候选提示。候选字段为
+`suggestedProductLabels`，兼容别名为 `suggestedProjectLabels`。
+这些提示不改变草稿默认值 `draftTask.labelNames`，不自动选择、创建或排除任何标签。

@@ -11,6 +11,11 @@ test('configuration reports invalid paths and polling values before starting any
   const file = path.join(dir, 'config.json');
   const base = { serverUrl: 'http://fixture', workspaceId: 'fixture', workspaceSlug: 'fixture', profilePath: path.join(dir, 'profile'), stateDir: path.join(dir, 'state'), codexHome: path.join(dir, 'codex') };
   const load = values => { fs.writeFileSync(file, JSON.stringify({ ...base, ...values })); return loadConfig(file); };
+  const labelHints = { productPrefix: 'P-', draft: 'Pending', fallbackProduct: 'P-Unknown' };
+  assert.deepEqual(load({ labelHints }).labelHints, labelHints);
+  for (const value of [null, [], { draft: '' }, { productPrefix: 1 }]) {
+    assert.throws(() => load({ labelHints: value }), /labelHints/);
+  }
   assert.equal(load({}).pollMs, 500);
   for (const key of ['profilePath', 'stateDir', 'localWorkspaceRoot']) assert.throws(() => load({ [key]: 'relative/path' }), new RegExp(key));
   for (const key of ['pollMs', 'retryLimit']) for (const value of [0, -1, 1.5, '500', null]) assert.throws(() => load({ [key]: value }), new RegExp(key));

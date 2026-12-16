@@ -20,6 +20,14 @@ export function loadConfig(file = configFile) {
     if (c[key] !== undefined && (!Number.isSafeInteger(c[key]) || c[key] <= 0)) throw new Error(`${key} must be a positive safe integer.`);
   }
   if (c.projectLabelPrefix !== undefined && (typeof c.projectLabelPrefix !== 'string' || c.projectLabelPrefix.length > 40)) throw new Error('projectLabelPrefix must be a string of at most 40 characters.');
+  if (c.labelHints !== undefined) {
+    const hints = c.labelHints;
+    if (!hints || typeof hints !== 'object' || Array.isArray(hints)) throw new Error('labelHints must be an object.');
+    for (const [key, value] of Object.entries(hints)) {
+      if (!['productPrefix', 'fallbackProduct', 'draft'].includes(key) || typeof value !== 'string'
+        || (key === 'productPrefix' ? value.length > 40 : !value.trim())) throw new Error('Invalid labelHints setting.');
+    }
+  }
   draftPolicy(c);
   const u = new URL(c.serverUrl);
   if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) throw new Error('Invalid serverUrl.');
