@@ -155,3 +155,24 @@ test('project options preserve available business context without assuming a lea
   } });
   assert.deepEqual(result.items, [project, { id: 'legacy' }]);
 });
+
+test('missing local keys do not imply missing remote tasks or expose local paths', t => {
+  const c = fixture(t);
+  assert.throws(() => getTask(c, 'TEST-65'), e => e.code === 'LOCAL_TASK_NOT_FOUND'
+    && e.key === 'TEST-65' && !e.message.includes(c.stateDir));
+});
+
+test('live issue data is distinct from the local title snapshot', async t => {
+  const { taskStatus } = await import('../src/control.mjs');
+  const c = fixture(t);
+  await prepareTask(c, { key: 'local', issue_id: 'id' }, { async request() {
+    return { id: 'id', identifier: 'TEST-65', title: 'original' };
+  } });
+  const result = await taskStatus(c, 'local', { async request(_, path) {
+    return path.endsWith('/children') ? [] : { id: 'id', title: 'renamed' };
+  } });
+  assert.equal(result.title, 'original');
+  assert.equal(result.issue.title, 'renamed');
+  assert.equal(result.sources.title, 'local_snapshot');
+  assert.equal(result.sources.issue, 'live');
+});

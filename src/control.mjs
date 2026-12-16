@@ -53,15 +53,17 @@ export async function syncStatus(c, id, verifyRemote = false) {
   }
   return result;
 }
-export async function taskStatus(c, key) {
+export async function taskStatus(c, key, api = new API(c)) {
   const task = getTask(c, key);
-  const issue = await new API(c).request('GET', `/api/issues/${task.issueId}`);
-  const children = list(await new API(c).request('GET', `/api/issues/${task.issueId}/children`), 'issues');
+  const issue = await api.request('GET', `/api/issues/${task.issueId}`);
+  const children = list(await api.request('GET', `/api/issues/${task.issueId}/children`), 'issues');
   const localKeys = new Map();
   for (const name of fs.readdirSync(path.join(c.stateDir, 'tasks')).filter(n => n.endsWith('.json'))) {
     const local = readJson(path.join(c.stateDir, 'tasks', name)); if (local.issueId) localKeys.set(local.issueId, local.key);
   }
-  return { ...taskSummary(task), children: children.map(i => ({ key: localKeys.get(i.id), id: i.id, identifier: i.identifier, title: i.title, status: i.status, priority: i.priority, labels: i.labels })), issue: { id: issue.id, parent_issue_id: issue.parent_issue_id, identifier: issue.identifier, title: issue.title, status: issue.status, priority: issue.priority, project_id: issue.project_id, assignee_type: issue.assignee_type, assignee_id: issue.assignee_id, labels: issue.labels },
+  return { ...taskSummary(task),
+    sources: { title: 'local_snapshot', attributes: 'local_snapshot', issue: 'live', children: 'live' },
+    children: children.map(i => ({ key: localKeys.get(i.id), id: i.id, identifier: i.identifier, title: i.title, status: i.status, priority: i.priority, labels: i.labels })), issue: { id: issue.id, parent_issue_id: issue.parent_issue_id, identifier: issue.identifier, title: issue.title, status: issue.status, priority: issue.priority, project_id: issue.project_id, assignee_type: issue.assignee_type, assignee_id: issue.assignee_id, labels: issue.labels },
     bindings: getBindings(c).filter(b => taskForThread(c, b.id)?.key === key).map(b => ({ ...summary(c, b), linked: b.linkedSession === b.remote.sessionId && Boolean(b.linkedSession) })) };
 }
 export function start(c) { return ensureDaemon(c, true); }

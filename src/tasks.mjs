@@ -9,7 +9,14 @@ export function taskFile(c, key) {
   if (!/^[a-zA-Z0-9_-]{1,80}$/.test(key)) throw new Error('Invalid task key.');
   return path.join(c.stateDir, 'tasks', key + '.json');
 }
-export function getTask(c, key) { return readJson(taskFile(c, key)); }
+export function getTask(c, key) {
+  const task = readJson(taskFile(c, key), null);
+  if (!task) {
+    throw Object.assign(new Error('未找到 Bridge 本地任务映射。平台任务仍可能存在，可用 identifier 或 UUID 经 API 查询。'),
+      { code: 'LOCAL_TASK_NOT_FOUND', key });
+  }
+  return task;
+}
 export function taskSummary(t) {
   // Allowlist: older persisted records may still contain large handoff prompts,
   // resource paths, execution policies and role-loading instructions.
