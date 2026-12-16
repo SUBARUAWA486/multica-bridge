@@ -18,5 +18,27 @@ export const workflow = {
   result_comments: 'publish_results 在所选同步任务创建或关联时按用户明确选择设置一次，默认关闭；不要每轮或每个子任务建议开启。开启后只把执行回合最终回复额外发布到当前绑定任务的评论，不复制到父任务或其他子任务，不改变业务状态。已有选择继续复用。',
   verification: '创建任务不等于聊天已关联或输出已送达；按服务端读回结果报告，镜像结束不等于业务完成。'
 };
-// MCP and get_workflow share policy text; tool descriptions keep parameter and ACK semantics.
-export const mcpInstructions = Object.values(workflow).filter(value => typeof value === 'string' && value !== workflow.mode).join('\n');
+// Keep discovery small. Topic views reuse the same policy as the legacy full response.
+const topics = {
+  task_creation: ['task_defaults', 'terminology', 'label_selection', 'task_title', 'description', 'subtasks', 'status_policy'],
+  task_update: ['terminology', 'task_title', 'description', 'status_policy', 'subtasks'],
+  draft: ['draft_tasks', 'terminology', 'task_title', 'description'],
+  sync: ['source_client', 'guidance', 'subtasks', 'sync', 'title', 'privacy', 'result_comments', 'verification'],
+  api_access: ['operations', 'verification']
+};
+export const workflowTopics = Object.keys(topics);
+export function getWorkflow(topic) {
+  if (topic === undefined) return workflow;
+  if (!Object.hasOwn(topics, topic)) throw new Error('Unknown workflow topic.');
+  return Object.fromEntries(topics[topic].map(key => [key, workflow[key]]));
+}
+
+export const mcpInstructions = [
+  workflow.operations,
+  '在当前客户端和聊天工作，不启动其他模型、不改变客户端权限。平台项目单选，涉及产品标签可多选，任务性质单独判断。使用真实选项，不猜 ID。',
+  '按需读取 get_workflow(topic)，省略 topic 返回完整规范。常规创建（含 connect_current 携带 issue）先看 task_creation，查项目和完整标签，未确认的选择一次建议并确认。草稿看 draft，完整预览后一次确认。修改看 task_update，仅改请求字段。API 操作看 api_access。',
+  '标题优先 [功能域] 具体变更，尊重指定标题。创建或改写描述必须有非空 ## 摘要 和 ## 备注，备注无补充写“暂无”。默认低优先级，指派人默认自己，不触发平台 Agent。',
+  workflow.status_policy,
+  '仅明确要求后绑定当前聊天的一个任务，不自动改绑。同步细节见 sync。确认连接后按客户端原生方式为原标题加 M- 前缀。publish_results 默认关闭，仅按明确选择发布到绑定任务。',
+  workflow.sync, workflow.privacy, workflow.verification
+].join('\n');

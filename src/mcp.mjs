@@ -5,7 +5,7 @@ import { loadConfig, configFile } from './config.mjs';
 import { start, status, taskStatus, syncControl, syncStatus, manageProfile } from './control.mjs';
 import { getProfile } from './profiles.mjs';
 import { prepareTask, updateTask, taskContext, taskOptions } from './tasks.mjs';
-import { workflow, mcpInstructions } from './workflow.mjs';
+import { getWorkflow, workflowTopics, mcpInstructions } from './workflow.mjs';
 import fs from 'node:fs';
 import { assertCurrentVersion, ensureDaemon, runtimeVersion } from './runtime.mjs';
 import { operation } from './operations.mjs';
@@ -34,7 +34,7 @@ const resources = z.array(z.object({ alias: z.string().min(1), path: z.string(),
 const statusSource = z.enum(['automatic', 'user_requested']).default('automatic').describe('只有用户明确指定该状态时才使用 user_requested；模型自行判断仅允许进行中/审核中，完成工作后进入审核中。');
 const controls = { thread_id: z.string().uuid(), request_id: z.string().uuid().optional(), expected_generation: z.number().int().nonnegative().optional() };
 tool('get_status', '查看 bridge 目标、连接及绑定状态，不返回凭据或任务交接提示。', {}, c => status(c), true);
-tool('get_workflow', '简短说明当前聊天同步的用法及边界，无需每轮重复读取。', {}, () => workflow, true, false);
+tool('get_workflow', '按主题获取规则，省略 topic 返回完整工作流。无需登录。', { topic: z.enum(workflowTopics).optional() }, (_, a) => getWorkflow(a.topic), true, false);
 tool('get_task_options', '按需查询当前工作区可用状态、项目、标签或成员。负责人使用 user_id；项目工作流可能限制状态，最终以创建接口校验为准。创建时一次建议平台项目归属、全部涉及产品标签（可多选）及任务性质标签；产品标签提示不替代完整列表。不返回邮箱或凭据。', { kind: z.enum(['statuses', 'projects', 'labels', 'members']) }, (c, a) => taskOptions(c, a.kind), true);
 tool('preview_draft_task', '生成草稿预览，不创建任务。遵循 get_workflow 草稿规则：get_status.draftTask 提供生效默认值；方向明确时查询实际项目和标签并主动建议，模糊时允许项目留空、采用已配置的 other 兜底。完整预览含建议与简短理由，一次确认后再创建。默认低优先级，部署配置或用户明确选择可覆盖。负责人未提供则使用自己。缺失标签返回 needs_labels，需用户同意后创建并重新预览。', {
   key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), title: taskTitle, summary: z.string().trim().min(1), notes: z.string().trim().min(1).describe('必填备注；没有补充时显式填写暂无，不自动补齐。'),

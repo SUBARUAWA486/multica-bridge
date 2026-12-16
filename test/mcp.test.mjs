@@ -13,6 +13,15 @@ test('official MCP client discovers scoped control tools without exposing creden
     assert.equal(client.getInstructions(), mcpInstructions);
     const rules = await client.callTool({ name: 'get_workflow', arguments: {} });
     assert.deepEqual(JSON.parse(rules.content[0].text), workflow);
+    assert.ok(mcpInstructions.length < 1000);
+    assert.ok(mcpInstructions.includes('pause_sync'));
+    for (const topic of ['task_creation', 'task_update', 'draft', 'sync', 'api_access']) {
+      const part = await client.callTool({ name: 'get_workflow', arguments: { topic } });
+      const view = JSON.parse(part.content[0].text);
+      assert.ok(Object.keys(view).length && Object.keys(view).length < Object.keys(workflow).length);
+      for (const [key, value] of Object.entries(view)) assert.equal(value, workflow[key]);
+    }
+    assert.equal((await client.callTool({ name: 'get_workflow', arguments: { topic: 'unknown' } })).isError, true);
     const result = await client.listTools();
     assert.deepEqual(result.tools.map(t => t.name).sort(), ['connect_current', 'create_draft_task', 'get_operation', 'get_profile', 'get_status', 'get_sync_status', 'get_task', 'get_task_context', 'get_task_options', 'get_workflow', 'pause_sync', 'prepare_task', 'preview_draft_task', 'resume_sync', 'save_profile', 'start_bridge', 'update_task']);
     assert.ok(result.tools.find(t => t.name === 'connect_current').inputSchema.required.includes('thread_id'));
