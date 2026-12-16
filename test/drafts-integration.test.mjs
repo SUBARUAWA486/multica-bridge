@@ -23,7 +23,7 @@ test('synthetic development API integration: official MCP preview, confirmation 
     const routes = {
       '/api/me': { id: self, name: 'Self' },
       '/api/issue-statuses': [{ id: randomUUID(), key: 'backlog', name: 'Backlog' }],
-      '/api/labels?resource_type=issue': [{ id: draft, name: 'Draft' }, { id: other, name: 'Ω-other' }],
+      '/api/labels?resource_type=issue': [{ id: draft, name: 'Draft' }, { id: other, name: 'Product-未分类' }],
       '/api/projects': [], '/api/workspaces/fixture/members': [{ user_id: self, name: 'Self' }]
     };
     let result;
@@ -35,7 +35,7 @@ test('synthetic development API integration: official MCP preview, confirmation 
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   t.after(() => new Promise(resolve => server.close(resolve)));
   const c = { serverUrl: `http://127.0.0.1:${server.address().port}`, workspaceId: 'fixture', workspaceSlug: 'fixture',
-    stateDir: path.join(dir, 'state'), profilePath: path.join(dir, 'profile.json'), codexHome: path.join(dir, 'codex'), draftTask: { labelNames: ['Draft', 'Ω-other'] }, environment: 'development', clientPresence: { enabled: false } };
+    stateDir: path.join(dir, 'state'), profilePath: path.join(dir, 'profile.json'), codexHome: path.join(dir, 'codex'), draftTask: { labelNames: ['Draft', 'Product-未分类'] }, environment: 'development', clientPresence: { enabled: false } };
   writeJson(c.profilePath, { token: 'fixture-token' }); ensureProfiles(c);
   const config = path.join(dir, 'config.json'); writeJson(config, c);
   const transport = new StdioClientTransport({ command: process.execPath,
@@ -45,7 +45,7 @@ test('synthetic development API integration: official MCP preview, confirmation 
   t.after(() => client.close()); await client.connect(transport);
   const statusResult = await client.callTool({ name: 'get_status', arguments: {} });
   assert.equal(statusResult.isError, undefined);
-  assert.deepEqual(JSON.parse(statusResult.content[0].text).draftTask, { status: 'backlog', priority: 'low', labelNames: ['Draft', 'Ω-other'] });
+  assert.deepEqual(JSON.parse(statusResult.content[0].text).draftTask, { status: 'backlog', priority: 'low', labelNames: ['Draft', 'Product-未分类'] });
   const previewResult = await client.callTool({ name: 'preview_draft_task', arguments: { key: 'research', title: 'Research', summary: 'Investigate the request.', notes: '暂无' } });
   assert.equal(previewResult.isError, undefined);
   const preview = JSON.parse(previewResult.content[0].text);

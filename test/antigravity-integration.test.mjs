@@ -70,7 +70,7 @@ test('synthetic Antigravity hooks → MCP → independent daemon → development
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   const c = { serverUrl: `http://127.0.0.1:${server.address().port}`, workspaceId: randomUUID(), workspaceSlug: 'fixture',
     stateDir: path.join(dir, 'state'), profilePath: path.join(dir, 'profile.json'), sourceClient: 'antigravity', antigravityHome: path.join(dir, 'antigravity'),
-    draftTask: { labelNames: ['Draft', 'Ω-other'] }, environment: 'development', pollMs: 20, toolPayloads: true, clientPresence: { enabled: false }, retryLimit: 3 };
+    draftTask: { labelNames: ['Draft', 'Product-未分类'] }, environment: 'development', pollMs: 20, toolPayloads: true, clientPresence: { enabled: false }, retryLimit: 3 };
   const logs = path.join(c.antigravityHome, 'brain', id, '.system_generated', 'logs'); fs.mkdirSync(logs, { recursive: true });
   const transcriptPath = path.join(logs, 'transcript_full.jsonl'); fs.writeFileSync(transcriptPath, '');
   writeJson(c.profilePath, { token: 'fixture-token' }); ensureProfiles(c);
@@ -83,9 +83,9 @@ test('synthetic Antigravity hooks → MCP → independent daemon → development
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(root, 'src/mcp.mjs')], env: { ...process.env, MULTICA_BRIDGE_CONFIG: config }, stderr: 'pipe' }));
   async function call(name, args) { const result = await client.callTool({ name, arguments: args }); assert.equal(result.isError, undefined, JSON.stringify(result)); return JSON.parse(result.content[0].text); }
   const args = { key: 'research', title: 'Research', summary: 'Understand a request.', notes: '暂无' };
-  assert.deepEqual((await call('preview_draft_task', args)).missing_labels, ['Draft', 'Ω-other']);
+  assert.deepEqual((await call('preview_draft_task', args)).missing_labels, ['Draft', 'Product-未分类']);
   assert.equal(requests.some(req => req.method === 'POST'), false);
-  labels = [{ id: randomUUID(), name: 'Draft' }, { id: randomUUID(), name: 'Ω-other' }];
+  labels = [{ id: randomUUID(), name: 'Draft' }, { id: randomUUID(), name: 'Product-未分类' }];
   const preview = await call('preview_draft_task', args);
   await call('create_draft_task', { key: args.key, preview_id: preview.preview_id, confirmed: true });
   const connected = await call('connect_current', { thread_id: id, key: args.key });

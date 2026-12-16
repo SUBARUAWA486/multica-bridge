@@ -8,11 +8,11 @@ import { prepareTask } from '../src/tasks.mjs';
 import { ensureProfiles } from '../src/profiles.mjs';
 
 function fixture(t) {
-  const c = { stateDir: fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-draft-')), serverUrl: 'http://fixture', workspaceSlug: 'fixture', workspaceId: 'ws', draftTask: { labelNames: ['Draft', 'Ω-other'] } };
+  const c = { stateDir: fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-draft-')), serverUrl: 'http://fixture', workspaceSlug: 'fixture', workspaceId: 'ws', draftTask: { labelNames: ['Draft', 'Product-未分类'] } };
   t.after(() => fs.rmSync(c.stateDir, { recursive: true, force: true })); ensureProfiles(c);
   const calls = [], data = {
     '/api/me': { id: 'self', name: 'Self' }, '/api/issue-statuses': [{ key: 'backlog', name: 'Backlog' }, { key: 'todo', name: 'Todo' }],
-    '/api/labels?resource_type=issue': [{ id: 'draft', name: 'Draft' }, { id: 'other', name: 'Ω-other' }, { id: 'feature', name: 'Feature' }],
+    '/api/labels?resource_type=issue': [{ id: 'draft', name: 'Draft' }, { id: 'other', name: 'Product-未分类' }, { id: 'feature', name: 'Feature' }],
     '/api/projects': [{ id: 'project', title: 'Project' }], '/api/projects/project': { id: 'project', title: 'Project' }, '/api/workspaces/ws/members': [{ user_id: 'self', name: 'Self' }, { user_id: 'specified', name: 'Specified' }]
   };
   const api = { async request(method, url, body) {
@@ -55,9 +55,9 @@ test('missing, ambiguous and incomplete options fail before saving or sending a 
   const { c, api, data, calls } = fixture(t);
   data['/api/labels?resource_type=issue'] = [];
   const missing = await previewDraft(c, input, api);
-  assert.equal(missing.status, 'needs_labels'); assert.deepEqual(missing.missing_labels, ['Draft', 'Ω-other']);
+  assert.equal(missing.status, 'needs_labels'); assert.deepEqual(missing.missing_labels, ['Draft', 'Product-未分类']);
   assert.equal(missing.preview_id, undefined);
-  data['/api/labels?resource_type=issue'] = [{ id: 'a', name: 'Draft' }, { id: 'b', name: 'Draft' }, { id: 'other', name: 'Ω-other' }];
+  data['/api/labels?resource_type=issue'] = [{ id: 'a', name: 'Draft' }, { id: 'b', name: 'Draft' }, { id: 'other', name: 'Product-未分类' }];
   await assert.rejects(previewDraft(c, input, api), /resolve uniquely/);
   data['/api/labels?resource_type=issue'] = { labels: [], has_more: true };
   await assert.rejects(previewDraft(c, input, api), /Incomplete labels/);
