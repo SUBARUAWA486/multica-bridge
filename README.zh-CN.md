@@ -74,6 +74,14 @@ Agent 优先调用适用的 MCP 工具。其他操作可通过现有登录和 [A
 无需安装 Multica 源码。工具清单不限定平台能力，实际操作受部署版本和账号权限约束。
 工作流可[按主题查询](docs/architecture.md#workflow-discovery-and-direct-api-calls)。
 
+### 在任务评论中查看提交 Diff
+
+例如「把刚才的提交以交互式 Diff 发到这个任务的评论里」。重新连接 MCP 后可使用 `publish_commit_diff`，用 `get_workflow(topic="commit_diff")` 查看调用提示。
+
+传入 Bridge 本地任务 `key`、Git 工作树根目录绝对路径 `repository` 和完整提交 SHA `commit`。默认只在本地预览文件清单和统计。用户明确授权分享完整提交后，传 `publish=true` 发布并核对评论。同一任务的同一提交复用已有工具评论。合并提交与第一父提交对比，重命名按删除和新增展示。
+
+评论使用 Multica 的 HTML 预览。点文件后左侧列表占 15%，右侧单选切换，再点收起。发布不会绑定聊天或创建 Agent 运行记录。触发隐私过滤或超出评论长度时停止发送。
+
 ## 更多
 
 - [安装入口](INSTALL.md) · [工作原理](docs/architecture.md)

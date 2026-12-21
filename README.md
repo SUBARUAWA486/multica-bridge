@@ -84,6 +84,14 @@ The agent uses MCP where applicable and the [authenticated API client](docs/api-
 for other operations. No Multica source checkout is required. Your deployment and permissions
 determine the available operations. See [workflow topics](docs/architecture.md#workflow-discovery-and-direct-api-calls).
 
+### Review a commit in an issue comment
+
+Ask the assistant to “Post this commit as an interactive diff on the issue.” Reconnect MCP after upgrading to discover `publish_commit_diff`. See `get_workflow(topic="commit_diff")`.
+
+Supply the local Bridge task `key`, absolute Git worktree root `repository`, and full commit SHA `commit`. The default local preview lists files and change counts. Set `publish=true` only when the user has authorized sharing the entire commit. The tool verifies the saved comment and reuses its previous comment for that issue and commit. Merges use the first parent. Renames appear as deletions and additions.
+
+The Multica HTML preview uses a 15% sidebar. Select a file to switch diffs or select it again to collapse. Publishing leaves chat bindings and agent runs untouched. Privacy filtering or an oversized comment stops publication.
+
 ## More
 
 - [Installation entry](INSTALL.md) · [Architecture](docs/architecture.md)

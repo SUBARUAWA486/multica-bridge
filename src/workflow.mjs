@@ -20,6 +20,7 @@ export const workflow = {
   sync: '明确要求后 connect_current。用户单独发送停止指令后，先 pause_sync 等 confirmed，再继续本地交流；pending 不等于已停止。用户主动要求恢复时 resume_sync，复用原任务和 Chat，不补传暂停内容。不提供单轮自动恢复。已发送内容无法撤回。',
   title: '两端成功连接同步后，都为当前对话原标题加 M- 前缀；已有则不重复，暂停期间保留。Codex 使用原生 set_thread_title；Antigravity 使用当前客户端自身的原生标题修改能力，不调用 Codex 工具。优先执行而非只建议；无法修改时如实报告，不假称成功，不因此中断同步，不直接修改本地数据库或对话记录。',
   privacy: '用户输入仅显示“用户消息”；已启用的运行输出继续同步，可能引用用户信息。任务元数据单独发布，不上传完整聊天历史。',
+  commit_diff: '用户要求把提交改动贴到 Multica 评论时，使用 publish_commit_diff。核对任务 key、仓库绝对路径和完整 SHA，默认预览文件清单和统计。仅明确授权发布该提交时传 publish=true，已授权无需重复询问。使用可展开 HTML 预览，左侧 15% 单选文件、右侧 Diff、全屏自适应。不会开启同步或生成 Agent 运行记录。按回读结果提供评论链接，结果未知先查原评论。',
   result_comments: 'publish_results 在所选同步任务创建或关联时按用户明确选择设置一次，默认关闭；不要每轮或每个子任务建议开启。开启后只把执行回合最终回复额外发布到当前绑定任务的评论，不复制到父任务或其他子任务，不改变业务状态。已有选择继续复用。',
   verification: '创建任务不等于聊天已关联或输出已送达；按服务端读回结果报告，镜像结束不等于业务完成。'
 };
@@ -30,6 +31,7 @@ const topics = {
   draft: ['draft_tasks', 'terminology', 'task_title', 'description'],
   sync: ['source_client', 'guidance', 'subtasks', 'sync', 'title', 'privacy', 'result_comments', 'verification'],
   bulk_operations: ['operations', 'bulk_operations', 'verification'],
+  commit_diff: ['commit_diff', 'api_feedback'],
   api_access: ['operations', 'api_discovery', 'api_feedback', 'description', 'verification']
 };
 export const workflowTopics = Object.keys(topics);
@@ -42,7 +44,7 @@ export function getWorkflow(topic) {
 export const mcpInstructions = [
   workflow.operations,
   '在当前客户端和聊天工作，不启动其他模型、不改变客户端权限。平台项目单选，涉及产品标签可多选，任务性质单独判断。使用真实选项，不猜 ID。',
-  '按需查 get_workflow(topic)，无参返回全部。创建（含 connect_current 新建）看 task_creation，查项目和完整标签，未定项一次建议并确认。草稿 draft 完整预览后一次确认。修改 task_update 仅改指定字段。接口 api_access，批量 bulk_operations。',
+  '按需查 get_workflow(topic)，无参返回全部。创建（含 connect_current 新建）看 task_creation，查项目和完整标签，未定项一次建议并确认。草稿 draft 完整预览后一次确认。修改 task_update 仅改指定字段。接口 api_access，批量 bulk_operations。提交代码展示用 publish_commit_diff，详见 commit_diff。',
   '标题优先 [功能域] 具体变更，尊重指定标题。创建或改写描述必须有非空 ## 摘要 和 ## 备注，按任务提示可补的关键信息，建议精简，也可以默认填写“暂无”。用户可覆盖建议内容。默认低优先级，指派人默认自己，不触发平台 Agent。',
   workflow.status_policy,
   '仅明确要求后绑定当前聊天的一个任务，不自动改绑。同步细节见 sync。确认连接后按客户端原生方式为原标题加 M- 前缀。publish_results 默认关闭，仅按明确选择发布到绑定任务。',

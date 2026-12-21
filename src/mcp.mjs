@@ -1,3 +1,4 @@
+import { publishCommitDiff } from './commit-diff.mjs';
 import { descriptionHint, hasTaskSections, notesHint } from './description.mjs';
 import { APIError } from './api.mjs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -66,6 +67,12 @@ tool('get_task_context', '仅在缺少项目位置时按需读取本机资源映
 tool('update_task', '用 key 更新指定任务或子任务字段，使用版本保护和 suppress_run。遵守 get_workflow 的状态授权及描述规则，不启动平台 agent。', {
   key: localKey, status_source: statusSource, fields: z.object({ title: z.string().optional().describe(titleHint), description: taskDescription.optional(), status: z.string().optional(), priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional().describe('只有用户明确指定时才修改优先级。'), project_id: z.string().uuid().nullable().optional() }).strict()
 }, (c, a) => updateTask(c, a.key, a.fields, undefined, { statusSource: a.status_source }));
+tool('publish_commit_diff', '按文件展示本地 Git 提交 Diff，支持全屏、15% 左栏和单选。默认只预览统计；仅用户明确授权发布到任务评论时设 publish=true。同一任务和提交复用已有评论，不绑定聊天。', {
+  key: localKey,
+  repository: z.string().min(1).describe('已核实的本地 Git 工作树根目录绝对路径。'),
+  commit: z.string().regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/).describe('完整提交 SHA，合并提交对比第一父提交。'),
+  publish: z.boolean().default(false).describe('仅明确授权向该任务发布整个提交的代码时设为 true。')
+}, (c, a) => publishCommitDiff(c, a));
 tool('start_bridge', '启动本地传输后台；不自动发现工作区聊天，不启动模型。', {}, c => start(c));
 tool('get_profile', '按需查看镜像身份配置；不需要执行模型重新加载，不改变客户端模型、推理强度或技能加载。', { key: z.string(), version: z.number().int().positive().optional() }, (c, a) => getProfile(c, a.key, a.version), true);
 tool('save_profile', '管理镜像身份配置，使用版本保护；不会切换当前模型或新建执行聊天。', {
