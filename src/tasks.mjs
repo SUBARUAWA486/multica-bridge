@@ -39,6 +39,7 @@ export async function taskOptions(c, kind, api = new API(c)) {
   const routes = { statuses: ['/api/issue-statuses', 'statuses', ['id', 'key', 'name', 'category', 'archived_at']],
     projects: ['/api/projects', 'projects', ['id', 'title', 'identifier', 'description', 'status', 'lead_type', 'lead_id', 'workflow_id', 'archived_at']],
     labels: ['/api/labels?resource_type=issue', 'labels', ['id', 'name', 'description', 'resource_type']],
+    agents: ['/api/agents', 'agents', ['id', 'name', 'description']],
     members: [`/api/workspaces/${c.workspaceId}/members`, 'members', ['user_id', 'name', 'role']] };
   if (!routes[kind]) throw new Error('Unknown task option kind.');
   const [url, key, keys] = routes[kind], result = await api.request('GET', url);

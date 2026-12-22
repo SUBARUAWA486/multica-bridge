@@ -15,12 +15,14 @@ test('synthetic development API integration: official MCP preview, confirmation 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'draft-integration-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const self = randomUUID(), draft = randomUUID(), other = randomUUID(), calls = [];
+  const agent = { id: randomUUID(), name: 'Reviewer', description: 'Review changes' };
   const server = http.createServer(async (req, res) => {
     const chunks = []; for await (const chunk of req) chunks.push(chunk);
     const body = chunks.length ? JSON.parse(Buffer.concat(chunks)) : undefined;
     calls.push({ method: req.method, url: req.url, body });
     assert.equal(req.headers.authorization, 'Bearer fixture-token');
     const routes = {
+      '/api/agents': [{ ...agent, instructions: 'private', runtime_config: { model: 'private' }, status: 'idle' }],
       '/api/me': { id: self, name: 'Self' },
       '/api/issue-statuses': [{ id: randomUUID(), key: 'backlog', name: 'Backlog' }],
       '/api/labels?resource_type=issue': [{ id: draft, name: 'Draft' }, { id: other, name: 'Product-未分类' }],
@@ -65,4 +67,11 @@ test('synthetic development API integration: official MCP preview, confirmation 
   assert.equal(calls.at(-1).body.pr_auto_complete_disabled, true);
   assert.deepEqual(fs.readdirSync(path.join(c.stateDir, 'bindings')), []);
   assert.equal(fs.existsSync(path.join(c.stateDir, 'daemon.lock')), false);
+
+  assert.ok(!calls.some(call => call.url === '/api/agents'));
+  const beforeDiscovery = calls.length;
+  const result = await client.callTool({ name: 'get_task_options', arguments: { kind: 'agents' } });
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(JSON.parse(result.content[0].text), { kind: 'agents', items: [agent], has_more: false });
+  assert.deepEqual(calls.slice(beforeDiscovery), [{ method: 'GET', url: '/api/agents', body: undefined }]);
 });
