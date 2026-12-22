@@ -44,6 +44,13 @@ export async function taskOptions(c, kind, api = new API(c)) {
   if (!routes[kind]) throw new Error('Unknown task option kind.');
   const [url, key, keys] = routes[kind], result = await api.request('GET', url);
   const items = list(result, key).map(row => Object.fromEntries(keys.filter(k => row[k] !== undefined).map(k => [k, row[k]])));
+  if (kind === 'agents') {
+    const config = { ...c, privacy: { ...c.privacy, redactEmails: true } };
+    for (const item of items) {
+      if (typeof item.description === 'string') item.description = publicText(item.description, config);
+      else delete item.description;
+    }
+  }
   const options = { kind, total: result?.total, has_more: result?.has_more ?? false, items };
   if (kind === 'labels') {
     const productPrefix = c.labelHints?.productPrefix ?? c.projectLabelPrefix;

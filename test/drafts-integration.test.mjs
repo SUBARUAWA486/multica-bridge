@@ -22,7 +22,7 @@ test('synthetic development API integration: official MCP preview, confirmation 
     calls.push({ method: req.method, url: req.url, body });
     assert.equal(req.headers.authorization, 'Bearer fixture-token');
     const routes = {
-      '/api/agents': [{ ...agent, instructions: 'private', runtime_config: { model: 'private' }, status: 'idle' }],
+      '/api/agents': [{ ...agent, description: 'Review changes owner@example.invalid password=FAKE_EXAMPLE_ONLY', instructions: 'private', runtime_config: { model: 'private' }, status: 'idle' }],
       '/api/me': { id: self, name: 'Self' },
       '/api/issue-statuses': [{ id: randomUUID(), key: 'backlog', name: 'Backlog' }],
       '/api/labels?resource_type=issue': [{ id: draft, name: 'Draft' }, { id: other, name: 'Product-未分类' }],
@@ -72,6 +72,6 @@ test('synthetic development API integration: official MCP preview, confirmation 
   const beforeDiscovery = calls.length;
   const result = await client.callTool({ name: 'get_task_options', arguments: { kind: 'agents' } });
   assert.equal(result.isError, undefined);
-  assert.deepEqual(JSON.parse(result.content[0].text), { kind: 'agents', items: [agent], has_more: false });
+  assert.deepEqual(JSON.parse(result.content[0].text), { kind: 'agents', items: [{ ...agent, description: 'Review changes [邮箱] password=[REDACTED]' }], has_more: false });
   assert.deepEqual(calls.slice(beforeDiscovery), [{ method: 'GET', url: '/api/agents', body: undefined }]);
 });

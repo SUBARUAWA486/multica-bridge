@@ -222,3 +222,17 @@ test('explicit review, ordinary edits and unchanged review status do not trigger
   await updateTask(c, 'manual', { status: 'in_review', priority: 'low' }, api);
   assert.equal(current.status, 'in_review');
 });
+
+test('agent descriptions use privacy filters without changing identity or workspace settings', async t => {
+  const c = fixture(t);
+  c.privacy = { redactEmails: false, redactInternalAddresses: true };
+  const rows = [
+    { id: '1', name: 'Reviewer', description: 'Review changes' },
+    { id: '2', name: 'Ops', description: '10.1.2.3 ops@example.invalid' },
+    { id: '3', name: 'Guest' },
+    { id: '4', name: 'Other', description: { password: 'private' } }
+  ];
+  const { items } = await taskOptions(c, 'agents', { async request() { return rows; } });
+  assert.deepEqual(items, [rows[0], { id: '2', name: 'Ops', description: '[内部地址] [邮箱]' }, rows[2], { id: '4', name: 'Other' }]);
+  assert.equal(c.privacy.redactEmails, false);
+});
