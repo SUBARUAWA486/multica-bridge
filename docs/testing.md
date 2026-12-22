@@ -14,6 +14,10 @@ multiple chats sharing a runtime, redaction, task metadata, and MCP discovery.
 The Codex child-sync integration runs scripts/window-integration.mjs through an
 independent MCP process and daemon against a loopback development API. It verifies
 child Chat ownership, unchanged parent state, pause/resume and outbound privacy.
+The draft integration checks that discovery makes one explicit agent-list request
+and that draft preview and creation make none. It verifies field selection and
+description redaction through the MCP client. Task tests cover automatic review
+checks, combined status and description edits, and explicit user transitions.
 Do not replace fixtures with real customer or personal records.
 
 ## Documentation review

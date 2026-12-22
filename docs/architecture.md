@@ -12,8 +12,9 @@ Source modules remain flat; there is no build layer or monorepo framework.
 | engine | Reliable queue consumption, Chat/run creation, sending and completion |
 | source / windows | Client record adapters, window boundaries, newly eligible events |
 | client-gate / client-lifecycle | Exact process-presence checks, network gating and closed-period skipping |
-| tasks | Task/child-task metadata, association and comments |
-| description | Shared Summary and Notes validation for MCP and known API writes |
+| tasks / drafts | Task options, draft previews, task metadata, association and comments |
+| commit-diff / diff-view | Local commit inspection, HTML rendering and opt-in comment publication |
+| description | Summary and Notes validation for MCP and known API writes, plus automatic review checks in updateTask |
 | registry / profiles | Shared private runtime, mirror identity and configuration versions |
 | api / privacy / secret-patterns | HTTP, outbound redaction and attributed token-format rules |
 | config / storage | Deployment configuration, atomic JSON writes and process locks |
@@ -134,9 +135,14 @@ belong to deployment configuration.
 
 MCP advertises a short set of persistent instructions. Calling `get_workflow`
 without arguments still returns all policies. A `topic` selects one view from
-`task_creation`, `task_update`, `draft`, `sync`, `api_access` or `bulk_operations`.
+`task_creation`, `task_update`, `draft`, `sync`, `api_access`, `bulk_operations` or `commit_diff`.
 Topic selection is local and performs no platform requests. The model chooses
 the scope and verification strategy for bulk operations.
+
+For agent discovery, `get_task_options(kind="agents")` fetches the visible agent
+list once per call. Field selection and description filtering happen locally,
+so they reduce model input while the HTTP response still contains the full rows.
+This lookup is independent of draft previews and task creation.
 
 `get_status.apiAccess` points to the config loader, client and
 [API examples](api-reference.md). Direct calls share the client gate and

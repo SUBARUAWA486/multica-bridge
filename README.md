@@ -38,6 +38,7 @@ Reconnect MCP and restart a running daemon even for a same-version revision.
 | --- | --- |
 | “Create a task for this work without syncing.” | Review the project, affected products and type of work together. The agent returns a task link. |
 | “Preview this request as a draft.” | Review the full preview before creation. Changes require a new preview. |
+| “Which agents can I find in this workspace?” | List visible agents by name, ID and available description. The lookup sends no messages and assigns no work. |
 | “Only check workspace titles and labels.” | The agent reports findings. Specify the scope separately for any bulk changes. |
 | “Connect this chat to the selected task and start syncing.” | After confirmation, subsequent output is mirrored and the client attempts to prefix the chat title with `M-`. |
 | “Pause Multica sync.” | Send separately. Wait for `confirmed` before discussing private material. |
@@ -46,18 +47,24 @@ Reconnect MCP and restart a running daemon even for a same-version revision.
 ### Task content
 
 Prefer `[Functional area] Specific change`, for example `[Workloads] Support rollback to a prior revision`.
-You can supply your own title and wording. Creation and description edits require both literal
-Chinese headings and nonempty content. Metadata-only edits leave the description intact.
+You can supply your own title and wording. By default, the assistant skips issue history scans when suggesting titles and labels. Metadata-only edits preserve the description.
+Use the literal Chinese headings shown in this Feature example.
 
 ```markdown
 ## 摘要
-Recover from deploying the wrong version by selecting a previous revision and rolling back.
+Allow operators to select a previous revision and roll back.
+
+## 背景
+Operators need to restore service quickly after deploying the wrong version.
+
+## 方案
+暂无
 
 ## 备注
 暂无
 ```
 
-Use the confirmed task type. For Fix and Feature, insert `## 背景` (Background) and `## 方案` (Plan) between Summary and Notes. Other types keep the two sections. Summary needs meaningful text. At creation, Background, Plan and Notes may use `暂无`. Mermaid is optional.
+Fix and Feature use all four sections. Other task types require only `## 摘要` (Summary) and `## 备注` (Notes). Summary needs meaningful text. At creation, Background, Plan and Notes may use `暂无`. Mermaid is optional.
 
 Only when the model initiates a transition to review, check the final description against the work. Require substantive text in every required section except Notes and at least one relevant Mermaid diagram for every task type. Preserve accurate content, submit necessary edits with the status, and ask once about any unresolved gaps. Skip routine checks and reminders during execution. Normal discussion and requested edits remain available. Honor explicit user instructions to switch status directly.
 
@@ -87,6 +94,9 @@ See [security](SECURITY.md) and [compatibility](docs/compatibility.md) for limit
 The agent uses MCP where applicable and the [authenticated API client](docs/api-reference.md)
 for other operations. No Multica source checkout is required. Your deployment and permissions
 determine the available operations. See [workflow topics](docs/architecture.md#workflow-discovery-and-direct-api-calls).
+
+Use `get_task_options(kind="members")` for people and `get_task_options(kind="agents")` for agents.
+Bridge does not load Multica Workspace Context as instructions for the local client. A client launched by a Multica runtime may receive platform instructions separately.
 
 ### Review a commit in an issue comment
 
