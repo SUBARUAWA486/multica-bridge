@@ -90,7 +90,8 @@ try {
   const registry = readJson(path.join(c.stateDir, 'remote-registry.json')), agentId = registry.agents[profile].id;
   const tasks = list(await api.request('GET', `/api/agents/${agentId}/tasks?limit=200`), 'tasks');
   assert.equal(tasks.length, 2); assert.ok(tasks.every(t => t.chat_session_id === sessionId && t.status === 'completed'));
-  await call('update_task', { key: key + '-child', fields: { status: 'in_review' } });
+  await call('update_task', { key: key + '-child', fields: { status: 'in_review',
+    description: '## 摘要\n验证新对话独立绑定子任务，父任务无重复记录。\n\n```mermaid\nflowchart LR\n新对话 --> 子任务\n```\n\n## 备注\n暂无' } });
   const childIssue = await api.request('GET', `/api/issues/${child.issueId}`);
   assert.equal(childIssue.status, 'in_review'); assert.equal(childIssue.parent_issue_id, task.issueId);
   assert.ok(tasks.every(t => t.issue_id !== child.issueId));

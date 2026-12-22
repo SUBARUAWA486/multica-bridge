@@ -156,3 +156,16 @@ test('explicit deployment priority survives the lower generic default and user c
   assert.equal((await previewDraft(c, input, api)).issue.priority, 'medium');
   assert.equal((await previewDraft(c, { ...input, priority: 'low' }, api)).issue.priority, 'low');
 });
+
+test('Fix and Feature drafts initialize four sections from resolved labels without another lookup', async t => {
+  const { c, api, data, calls } = fixture(t);
+  const route = '/api/labels?resource_type=issue';
+  data[route].push({ id: 'fix', name: 'fix' });
+  const first = await previewDraft(c, { ...input, label_ids: ['feature'] }, api);
+  assert.match(first.issue.description, /## 背景\n暂无\n\n## 方案\n暂无\n\n## 备注\n暂无$/);
+  assert.equal(calls.filter(x => x.url === route).length, 1);
+  const next = await previewDraft(c, { ...input, label_ids: ['fix'], background: '数据丢失', plan: '增加重试' }, api);
+  assert.match(next.issue.description, /## 背景\n数据丢失\n\n## 方案\n增加重试/);
+  await createDraft(c, { key: input.key, preview_id: next.preview_id, confirmed: true }, api);
+  assert.equal(calls.at(-1).body.description, next.issue.description);
+});

@@ -24,6 +24,8 @@ test('official MCP client discovers scoped control tools without exposing creden
         assert.match(view.task_title, /默认不.*扫描.*历史任务/);
         assert.match(view.task_title, /定向查询.*按指定范围查询/);
       }
+      if (['task_creation', 'draft', 'api_access'].includes(topic)) assert.match(view.description, /Fix、Feature.*## 背景.*## 方案/);
+      if (['task_update', 'api_access'].includes(topic)) assert.match(view.review, /主动转 in_review.*Mermaid/);
       for (const [key, value] of Object.entries(view)) assert.equal(value, workflow[key]);
     }
     assert.equal((await client.callTool({ name: 'get_workflow', arguments: { topic: 'unknown' } })).isError, true);

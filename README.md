@@ -57,6 +57,10 @@ Recover from deploying the wrong version by selecting a previous revision and ro
 暂无
 ```
 
+Use the confirmed task type. For Fix and Feature, insert `## 背景` (Background) and `## 方案` (Plan) between Summary and Notes. Other types keep the two sections. Summary needs meaningful text. At creation, Background, Plan and Notes may use `暂无`. Mermaid is optional.
+
+Only when the model initiates a transition to review, check the final description against the work. Require substantive text in every required section except Notes and at least one relevant Mermaid diagram for every task type. Preserve accurate content, submit necessary edits with the status, and ask once about any unresolved gaps. Skip routine checks and reminders during execution. Normal discussion and requested edits remain available. Honor explicit user instructions to switch status directly.
+
 The agent suggests relevant details such as reproduction steps or compatibility limits.
 Keep notes short. Use `暂无` when there is nothing to add. Confirm substantive notes proposed by the agent.
 Choose one owning project, all affected products and usually one task type.

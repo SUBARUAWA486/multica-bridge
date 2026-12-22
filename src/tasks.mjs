@@ -1,3 +1,4 @@
+import { checkReview } from './description.mjs';
 import path from 'node:path';
 import fs from 'node:fs';
 import { API, list } from './api.mjs';
@@ -141,6 +142,9 @@ export async function updateTask(c, key, fields, api = new API(c), options = {})
   if (current.revision !== undefined) body.expected_revision = current.revision;
   if (body.title !== undefined) { body.title_base = current.title; body.title = publicText(body.title, c, t.resources); }
   if (body.description !== undefined) { body.description_base = current.description; body.description = publicText(body.description, c, t.resources); }
+  if (body.status === 'in_review' && current.status !== 'in_review' && options.statusSource !== 'user_requested') {
+    checkReview(body.description ?? current.description, current.labels);
+  }
   return api.request('PUT', `/api/issues/${t.issueId}`, body);
 }
 export function threadTaskFile(c, id) {

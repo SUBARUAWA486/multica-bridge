@@ -45,6 +45,7 @@ tool('get_workflow', '按主题获取规则，省略 topic 返回完整工作流
 tool('get_task_options', '按需查询当前工作区可用状态、项目、标签或成员。负责人使用 user_id；项目工作流可能限制状态，最终以创建接口校验为准。创建时一次建议平台项目归属、全部涉及产品标签（可多选）及任务性质标签；产品标签提示不替代完整列表。不返回邮箱或凭据。', { kind: z.enum(['statuses', 'projects', 'labels', 'members']) }, (c, a) => taskOptions(c, a.kind), true);
 tool('preview_draft_task', '生成草稿预览，不创建任务。遵循 get_workflow 草稿规则：get_status.draftTask 提供生效默认值；方向明确时查询实际项目和标签并主动建议，模糊时允许项目留空、采用已配置的 other 兜底。完整预览含建议与简短理由，一次确认后再创建。默认低优先级，部署配置或用户明确选择可覆盖。负责人未提供则使用自己。缺失标签返回 needs_labels，需用户同意后创建并重新预览。', {
   key: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), title: taskTitle, summary: z.string().trim().min(1), notes: z.string().trim().min(1).describe('必填，模型须显式传值。' + notesHint),
+  background: z.string().trim().min(1).optional().describe('仅 Fix、Feature，默认暂无'), plan: z.string().trim().min(1).optional().describe('仅 Fix、Feature，默认暂无'),
   assignee_id: z.string().uuid().optional(), project_id: z.string().uuid().nullable().optional().describe('有依据时建议实际平台项目；无法判断或用户要求不设时留空，与产品标签分别判断。'), status: z.string().min(1).optional(),
   priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional().describe('省略则使用 get_status.draftTask.priority，通用默认 low；不自行推断优先级。'), label_ids: z.array(z.string().uuid()).optional().describe('完整标签集合，整组替换默认值。推荐具体产品时替换 other 并保留 Draft 等非产品默认标签；用户明确要求清空时可传 []。')
 }, (c, a) => previewDraft(c, a));
@@ -64,7 +65,7 @@ tool('get_operation', '查询连接、暂停或恢复操作的确认状态，pen
 tool('get_sync_status', '查看指定聊天的同步窗口、暂停/恢复、最后服务端确认时间；可选择 API 读回验证，API 可读不等于客户端已显示。', { thread_id: z.string().uuid(), verify_remote: z.boolean().default(false) }, (c, a) => syncStatus(c, a.thread_id, a.verify_remote), true);
 tool('get_task', '查看任务、直接子任务（含可用本地 key）与已关联的镜像状态，不返回历史交接长文或本地资源路径。', { key: localKey }, (c, a) => taskStatus(c, a.key), true);
 tool('get_task_context', '仅在缺少项目位置时按需读取本机资源映射，不含角色加载或交接模板。', { key: localKey }, (c, a) => taskContext(c, a.key), true);
-tool('update_task', '用 key 更新指定任务或子任务字段，使用版本保护和 suppress_run。遵守 get_workflow 的状态授权及描述规则，不启动平台 agent。', {
+tool('update_task', '用 key 更新指定任务或子任务字段，使用版本保护和 suppress_run。模型主动转 in_review 前按 task_update 核对正文及 Mermaid，可一并提交。不启动平台 agent。', {
   key: localKey, status_source: statusSource, fields: z.object({ title: z.string().optional().describe(titleHint), description: taskDescription.optional(), status: z.string().optional(), priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional().describe('只有用户明确指定时才修改优先级。'), project_id: z.string().uuid().nullable().optional() }).strict()
 }, (c, a) => updateTask(c, a.key, a.fields, undefined, { statusSource: a.status_source }));
 tool('publish_commit_diff', '按文件展示本地 Git 提交 Diff，支持全屏、15% 左栏和单选。默认只预览统计；仅用户明确授权发布到任务评论时设 publish=true。同一任务和提交复用已有评论，不绑定聊天。', {

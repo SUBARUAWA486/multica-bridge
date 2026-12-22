@@ -1,3 +1,4 @@
+import { usesPlan, hasTaskSections, descriptionHint } from './description.mjs';
 import path from 'node:path';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -44,8 +45,14 @@ export async function previewDraft(c, a, api = new API(c)) {
     const assigneeId = a.assignee_id ?? me.id;
     const assignee = resolve(members.items, 'user_id', assigneeId, 'Assignee');
     if (!a.title?.trim() || !a.summary?.trim()) throw new Error('Draft title and summary are required.');
+    const sections = [['摘要', a.summary]];
+    if (usesPlan(selectedLabels)) sections.push(['背景', a.background ?? '暂无'], ['方案', a.plan ?? '暂无']);
+    else if (a.background !== undefined || a.plan !== undefined) throw new Error('Background and plan require a Fix or Feature label.');
+    sections.push(['备注', a.notes]);
+    const description = publicText(sections.map(([name, value]) => `## ${name}\n${value.trim()}`).join('\n\n'), c);
+    if (!hasTaskSections(description)) throw new Error(descriptionHint);
     const issue = { title: publicText(a.title.trim(), c),
-      description: publicText(`## 摘要\n${a.summary.trim()}\n\n## 备注\n${a.notes.trim()}`, c),
+      description,
       status: status.key, priority: a.priority ?? policy.priority, assignee_type: 'member', assignee_id: assigneeId,
       label_ids: selectedLabels.map(label => label.id), ...(project ? { project_id: project.id } : {}) };
     if (!['urgent', 'high', 'medium', 'low', 'none'].includes(issue.priority)) throw new Error('Invalid draft priority.');

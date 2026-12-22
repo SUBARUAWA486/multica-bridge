@@ -7,6 +7,7 @@ import { prepareTask, updateTask, taskContext, postTaskComment, getTask, taskOpt
 import { ensureProfiles } from '../src/profiles.mjs';
 import { publicText, publicValue } from '../src/privacy.mjs';
 
+const reviewed = '## 摘要\n验证任务绑定\n\n```mermaid\nflowchart LR\n聊天 --> 任务\n```\n\n## 备注\n暂无';
 function fixture(t) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'multica-task-')); t.after(() => fs.rmSync(stateDir, { recursive: true }));
   const c = { stateDir, serverUrl: 'http://fixture', workspaceSlug: 'fixture', localWorkspaceRoot: '/Users/local/workspace' }; ensureProfiles(c); return c;
@@ -17,7 +18,7 @@ test('retired handoff fields are rejected rather than generating another executi
 });
 test('task preparation is separate from execution input and does not dispatch an agent', async t => {
   const c = fixture(t), calls = [];
-  const api = { async request(method, url, body) { if (url === '/api/me') return { id: 'owner' }; calls.push({ method, url, body }); return { id: 'issue', identifier: 'TEST-1', ...body, labels: (body?.label_ids ?? []).map(id => ({ id })) }; } };
+  const api = { async request(method, url, body) { if (url === '/api/me') return { id: 'owner' }; calls.push({ method, url, body }); return { id: 'issue', identifier: 'TEST-1', description: reviewed, ...body, labels: (body?.label_ids ?? []).map(id => ({ id })) }; } };
   const args = { key: 'diagnostic', issue: { title: '诊断', description: '验收：测试通过' }, resources: [{ alias: '源码', path: '/Users/local/workspace/repo' }] };
   const first = await prepareTask(c, args, api); await prepareTask(c, args, api);
   assert.equal(calls.length, 1); assert.equal(calls[0].url, '/api/issues');
@@ -86,7 +87,7 @@ test('member options expose user ids without email or other private profile data
 
 test('automatic state choices stop at review; done and other states require a user instruction', async t => {
   const c = fixture(t), calls = [];
-  const api = { async request(method, url, body) { calls.push({ method, body }); return { id: 'issue', identifier: 'TEST-5', ...body, labels: [] }; } };
+  const api = { async request(method, url, body) { calls.push({ method, body }); return { id: 'issue', identifier: 'TEST-5', description: reviewed, ...body, labels: [] }; } };
   await prepareTask(c, { key: 'state', issue: { title: 'test', assignee_id: 'owner' } }, api);
   for (const status of ['in_progress', 'in_review']) await updateTask(c, 'state', { status }, api);
   const count = calls.length;
@@ -105,7 +106,7 @@ test('child tasks retain an explicit parent, inherit project only, and remain in
     if (url === '/api/me') return { id: 'owner' };
     if (url === '/api/issues/parent-id') return parent;
     if (method === 'POST') return { id: 'child-id', identifier: 'TEST-C', ...body, labels: body.label_ids.map(id => ({ id })) };
-    return { id: 'child-id', parent_issue_id: parent.id };
+    return { id: 'child-id', parent_issue_id: parent.id, description: reviewed };
   } };
   await prepareTask(c, { key: 'parent', issue_id: parent.id }, api);
   const child = await prepareTask(c, { key: 'child', parent_key: 'parent', issue: { title: '子任务', description: '## 摘要\n处理一个部分', label_ids: ['chosen-label'] } }, api);
@@ -185,4 +186,39 @@ test('label hints are advisory and preserve every live option', async t => {
   assert.deepEqual(result.items, labels);
   assert.deepEqual(result.suggestedProductLabels, [labels[0]]);
   assert.deepEqual(result.labelHints, c.labelHints);
+});
+
+test('automatic review uses current labels and the outgoing description in the existing guarded update', async t => {
+  const c = fixture(t), calls = [];
+  const current = { id: 'issue', status: 'in_progress', revision: 5, labels: [{ name: 'fIx' }], description: '## 摘要\n修复绑定\n## 备注\n暂无' };
+  const api = { async request(method, url, body) {
+    calls.push({ method, url, body });
+    return { ...current, ...body };
+  } };
+  await prepareTask(c, { key: 'review', issue_id: 'issue' }, api);
+  calls.length = 0;
+  const state = { status: 'in_review' };
+  await assert.rejects(updateTask(c, 'review', state, api), /背景、方案、Mermaid/);
+  assert.deepEqual(calls.map(x => x.method), ['GET']);
+  const description = reviewed.replace('## 备注', '## 背景\n重复消息\n## 方案\n按会话去重\n## 备注');
+  await updateTask(c, 'review', { ...state, description }, api);
+  assert.deepEqual(calls.map(x => x.method), ['GET', 'GET', 'PUT']);
+  assert.ok(calls.every(x => x.url === '/api/issues/issue'));
+  assert.deepEqual(calls.at(-1).body, { ...state, description, description_base: current.description, expected_revision: 5, suppress_run: true });
+  current.labels = [{ name: 'Documentation' }];
+  current.description = reviewed;
+  await updateTask(c, 'review', state, api);
+  assert.equal(calls.at(-1).body.description, undefined);
+  await assert.rejects(updateTask(c, 'review', { ...state, description: '## 摘要\n说明\n## 备注\n暂无' }, api), /Mermaid/);
+});
+
+test('explicit review, ordinary edits and unchanged review status do not trigger completeness checks', async t => {
+  const c = fixture(t), current = { id: 'id', labels: [{ name: 'Feature' }], status: 'todo' };
+  const api = { async request(method, url, body) { return Object.assign(current, body); } };
+  await prepareTask(c, { key: 'manual', issue_id: 'id' }, api);
+  await updateTask(c, 'manual', { description: '## 摘要\n现状\n## 备注\n暂无' }, api);
+  await updateTask(c, 'manual', { status: 'in_progress' }, api);
+  await updateTask(c, 'manual', { status: 'in_review' }, api, { statusSource: 'user_requested' });
+  await updateTask(c, 'manual', { status: 'in_review', priority: 'low' }, api);
+  assert.equal(current.status, 'in_review');
 });
