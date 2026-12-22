@@ -31,3 +31,16 @@ test('review requires meaningful sections and a closed nonempty Mermaid fence, i
   }
   assert.throws(() => checkReview('', [{ name: 'Fix' }]), /摘要、背景、方案、备注.*Mermaid/);
 });
+
+test('review matches whole normalized aliases and honors replacement and opt-out', () => {
+  const body = '## 摘要\n验证失败路径\n~~~mermaid\nflowchart LR\nA --> B\n~~~\n## 备注\n暂无';
+  const review = (name, config) => checkReview(body, [{ name: 'Docs' }, { name }], config);
+  for (const name of ['BugFix', 'bug fix', 'BUG-FIX', 'bug_fix', 'Bug', 'Hotfix', '修复', '缺陷修复', 'Enhancement', '新功能', '功能开发']) {
+    assert.throws(() => review(name), /背景、方案/, name);
+  }
+  for (const name of ['Product-Fix', 'Fixes', 'bugfix docs', 'Other', '']) review(name);
+  const custom = { taskTemplates: { detailedLabels: ['Repair Work'] } };
+  review('Feature', custom);
+  assert.throws(() => review('repair_work', custom), /背景、方案/);
+  review('BugFix', { taskTemplates: { detailedLabels: [] } });
+});

@@ -137,6 +137,7 @@ test('project label hints use deployment configuration rather than a hard-coded 
   const result = await taskOptions(c, 'labels', { async request() { return { labels: [{id:'one',name:'Project-Example',description:'project',resource_type:'issue'}, {id:'two',name:'BugFix',resource_type:'issue'}] }; } });
   assert.deepEqual(result.suggestedProductLabels, result.suggestedProjectLabels);
   assert.deepEqual(result.suggestedProjectLabels, [{ id: 'one', name: 'Project-Example' }]);
+  assert.deepEqual(result.detailedLabelIds, ['two']);
   assert.equal(result.items.length, 2);
 });
 
@@ -190,7 +191,7 @@ test('label hints are advisory and preserve every live option', async t => {
 
 test('automatic review uses current labels and the outgoing description in the existing guarded update', async t => {
   const c = fixture(t), calls = [];
-  const current = { id: 'issue', status: 'in_progress', revision: 5, labels: [{ name: 'fIx' }], description: '## 摘要\n修复绑定\n## 备注\n暂无' };
+  const current = { id: 'issue', status: 'in_progress', revision: 5, labels: [{ name: 'BugFix' }], description: '## 摘要\n修复绑定\n## 备注\n暂无' };
   const api = { async request(method, url, body) {
     calls.push({ method, url, body });
     return { ...current, ...body };
@@ -206,6 +207,9 @@ test('automatic review uses current labels and the outgoing description in the e
   assert.ok(calls.every(x => x.url === '/api/issues/issue'));
   assert.deepEqual(calls.at(-1).body, { ...state, description, description_base: current.description, expected_revision: 5, suppress_run: true });
   current.labels = [{ name: 'Documentation' }];
+  c.taskTemplates = { detailedLabels: ['Documentation'] };
+  await assert.rejects(updateTask(c, 'review', { ...state, description: reviewed }, api), /背景、方案/);
+  c.taskTemplates = { detailedLabels: [] };
   current.description = reviewed;
   await updateTask(c, 'review', state, api);
   assert.equal(calls.at(-1).body.description, undefined);

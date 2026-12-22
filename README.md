@@ -64,7 +64,7 @@ Operators need to restore service quickly after deploying the wrong version.
 暂无
 ```
 
-Fix and Feature use all four sections. Other task types require only `## 摘要` (Summary) and `## 备注` (Notes). Summary needs meaningful text. At creation, Background, Plan and Notes may use `暂无`. Mermaid is optional.
+Common fix and feature labels such as `BugFix`, `Fix` and `Feature` use all four sections by default. [Customize the label list](docs/setup.md#optional-task-templates). Other task types require only `## 摘要` (Summary) and `## 备注` (Notes). Summary needs meaningful text. At creation, Background, Plan and Notes may use `暂无`. Mermaid is optional.
 
 Only when the model initiates a transition to review, check the final description against the work. Require substantive text in every required section except Notes and at least one relevant Mermaid diagram for every task type. Preserve accurate content, submit necessary edits with the status, and ask once about any unresolved gaps. Skip routine checks and reminders during execution. Normal discussion and requested edits remain available. Honor explicit user instructions to switch status directly.
 

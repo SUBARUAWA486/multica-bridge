@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { previewDraft, createDraft, draftPolicy } from '../src/drafts.mjs';
-import { prepareTask } from '../src/tasks.mjs';
+import { prepareTask, taskOptions } from '../src/tasks.mjs';
 import { ensureProfiles } from '../src/profiles.mjs';
 
 function fixture(t) {
@@ -168,4 +168,20 @@ test('Fix and Feature drafts initialize four sections from resolved labels witho
   assert.match(next.issue.description, /## 背景\n数据丢失\n\n## 方案\n增加重试/);
   await createDraft(c, { key: input.key, preview_id: next.preview_id, confirmed: true }, api);
   assert.equal(calls.at(-1).body.description, next.issue.description);
+});
+
+test('label discovery and preview agree across default, replacement and disabled templates', async t => {
+  const { c, api, data } = fixture(t);
+  const route = '/api/labels?resource_type=issue';
+  data[route].push({ id: 'fix', name: 'BugFix' }, { id: 'repair', name: 'Repair-Work' });
+  for (const [taskTemplates, expected] of [[undefined, ['feature', 'fix']], [{ detailedLabels: ['Repair work'] }, ['repair']], [{ detailedLabels: [] }, []]]) {
+    c.taskTemplates = taskTemplates;
+    const options = await taskOptions(c, 'labels', api);
+    assert.deepEqual(options.detailedLabelIds, expected);
+    for (const id of ['feature', 'fix', 'repair']) {
+      const preview = await previewDraft(c, { ...input, label_ids: ['other', id] }, api);
+      assert.equal(preview.issue.description.includes('## 背景\n暂无\n\n## 方案\n暂无'), expected.includes(id));
+    }
+  }
+  await assert.rejects(previewDraft(c, { ...input, label_ids: ['feature'], plan: 'Keep me' }, api), /detailedLabels/);
 });

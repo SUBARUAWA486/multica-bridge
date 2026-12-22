@@ -15,6 +15,7 @@ test('synthetic development API integration: official MCP preview, confirmation 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'draft-integration-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const self = randomUUID(), draft = randomUUID(), other = randomUUID(), calls = [];
+  const repair = randomUUID();
   const agent = { id: randomUUID(), name: 'Reviewer', description: 'Review changes' };
   const server = http.createServer(async (req, res) => {
     const chunks = []; for await (const chunk of req) chunks.push(chunk);
@@ -25,7 +26,7 @@ test('synthetic development API integration: official MCP preview, confirmation 
       '/api/agents': [{ ...agent, description: 'Review changes owner@example.invalid password=FAKE_EXAMPLE_ONLY', instructions: 'private', runtime_config: { model: 'private' }, status: 'idle' }],
       '/api/me': { id: self, name: 'Self' },
       '/api/issue-statuses': [{ id: randomUUID(), key: 'backlog', name: 'Backlog' }],
-      '/api/labels?resource_type=issue': [{ id: draft, name: 'Draft' }, { id: other, name: 'Product-未分类' }],
+      '/api/labels?resource_type=issue': [{ id: draft, name: 'Draft' }, { id: other, name: 'Product-未分类' }, { id: repair, name: 'BugFix' }],
       '/api/projects': [], '/api/workspaces/fixture/members': [{ user_id: self, name: 'Self' }]
     };
     let result;
@@ -48,6 +49,9 @@ test('synthetic development API integration: official MCP preview, confirmation 
   const statusResult = await client.callTool({ name: 'get_status', arguments: {} });
   assert.equal(statusResult.isError, undefined);
   assert.deepEqual(JSON.parse(statusResult.content[0].text).draftTask, { status: 'backlog', priority: 'low', labelNames: ['Draft', 'Product-未分类'] });
+  assert.ok(JSON.parse(statusResult.content[0].text).taskTemplates.detailedLabels.includes('BugFix'));
+  const labels = await client.callTool({ name: 'get_task_options', arguments: { kind: 'labels' } });
+  assert.deepEqual(JSON.parse(labels.content[0].text).detailedLabelIds, [repair]);
   const previewResult = await client.callTool({ name: 'preview_draft_task', arguments: { key: 'research', title: 'Research', summary: 'Investigate the request.', notes: '暂无' } });
   assert.equal(previewResult.isError, undefined);
   const preview = JSON.parse(previewResult.content[0].text);

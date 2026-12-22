@@ -83,6 +83,22 @@ Optional configuration fragment. Replace names with existing workspace labels. O
 }
 ```
 
+### Optional task templates
+
+The default four-section labels are Fix, BugFix, Bug, Hotfix, 修复, 缺陷修复, Feature, Enhancement, 新功能, 功能开发. A single matching label adds Background and Plan. Matching uses the whole name, ignoring case, whitespace, hyphens (`-`) and underscores. For example, `Bug Fix` and `bug-fix` match `BugFix`, while `Product-Fix` does not.
+
+To customize this rule, add the following fragment to the local Bridge configuration. The list **replaces all defaults**. Include any default names you want to keep.
+
+```json
+{
+  "taskTemplates": {
+    "detailedLabels": ["Repair", "New Capability"]
+  }
+}
+```
+
+Omit `taskTemplates.detailedLabels` for the defaults. Set it to `[]` for two sections on every task. Automatic review transitions still require Mermaid. This setting applies only to the Bridge instance using that config file and leaves existing tasks untouched. Inspect `get_status.taskTemplates` to verify the effective list.
+
 ## 3. Register MCP
 
 Add a stdio MCP server named `multica_bridge` in your Codex client's MCP configuration.

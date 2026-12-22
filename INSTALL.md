@@ -26,6 +26,7 @@ macOS / Linux 为目标环境，不宣称 Windows 原生兼容。Multica 和客�
    草稿默认 Backlog、低优先级。团队有固定草稿标识和 other 兜底标签时填写 draftTask.labelNames，
    未配置则不预置标签；get_status.draftTask 返回生效默认值。方向明确时模型可建议实际平台项目和产品标签，
    与完整预览一并确认；具体产品替换 other 并保留草稿标识。已有显式配置优先，不因升级覆盖它。
+   四段式模板默认支持 BugFix 等常见名称。升级时保留已有 `taskTemplates` 设置，按需[自定义标签](docs/setup.zh-CN.md#可选的任务模板)。
    缺少标签不自动创建，先征得同意。无需为安装创建草稿或其他平台任务。
 7. 注册 stdio MCP 服务，保留其他服务。Node、源码和配置必须是固定绝对路径。
    Codex 示例（用户级 ~/.codex/config.toml；按客户端支持的方式配置）：

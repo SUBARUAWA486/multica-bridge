@@ -147,10 +147,11 @@ This lookup is independent of draft previews and task creation.
 `get_status.apiAccess` points to the config loader, client and
 [API examples](api-reference.md). Direct calls share the client gate and
 outbound filter. Known issue creation and description edits require nonempty
-Summary and Notes sections. Regular creation uses the confirmed label names in
-the model context because the write carries only label IDs. Draft previews use
-the already resolved labels. Fix and Feature (case-insensitive exact names)
-also use Background and Plan.
+Summary and Notes sections. For regular creation, the model compares confirmed
+IDs with `detailedLabelIds` from the existing label lookup. Any match adds
+Background and Plan. Draft previews and review checks use the same matcher on
+resolved label names. The [local template settings](setup.md#optional-task-templates)
+control all three paths without extra platform requests.
 
 For automatic transitions into `in_review`, `updateTask` reuses the issue GET
 for live labels and checks the proposed or current description before PUT.

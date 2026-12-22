@@ -29,6 +29,7 @@ export function loadConfig(file = configFile) {
     }
   }
   draftPolicy(c);
+  templatePolicy(c);
   const u = new URL(c.serverUrl);
   if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) throw new Error('Invalid serverUrl.');
   if (c.clientPresence?.enabled && (!Array.isArray(c.clientPresence.executables) || !c.clientPresence.executables.length || c.clientPresence.executables.some(p => typeof p !== 'string' || !path.isAbsolute(p)))) throw new Error('clientPresence.executables must contain absolute Multica main executable paths.');
@@ -39,6 +40,27 @@ export function loadConfig(file = configFile) {
 }
 export function configPaths(c) { return { bindings: path.join(c.stateDir, 'bindings'), lock: path.join(c.stateDir, 'daemon.lock'), health: path.join(c.stateDir, 'health.json'), stop: path.join(c.stateDir, 'stop'), log: path.join(c.stateDir, 'daemon.log') }; }
 export const defaultCodexHome = path.join(homedir(), '.codex');
+
+const defaultDetailedLabels = Object.freeze([
+  'Fix', 'BugFix', 'Bug', 'Hotfix', '修复', '缺陷修复',
+  'Feature', 'Enhancement', '新功能', '功能开发'
+]);
+
+export function normalizeLabelName(name) {
+  return name.toLowerCase().replace(/[\s_-]+/g, '');
+}
+
+export function templatePolicy({ taskTemplates = {} } = {}) {
+  if (!taskTemplates || typeof taskTemplates !== 'object' || Array.isArray(taskTemplates)
+    || Object.keys(taskTemplates).some(key => key !== 'detailedLabels')) {
+    throw new Error('taskTemplates supports only detailedLabels.');
+  }
+  const { detailedLabels = defaultDetailedLabels } = taskTemplates;
+  if (!Array.isArray(detailedLabels) || detailedLabels.some(name => typeof name !== 'string' || !normalizeLabelName(name))) {
+    throw new Error('taskTemplates.detailedLabels must be an array of nonempty label names.');
+  }
+  return { detailedLabels };
+}
 
 export const draftDefaults = Object.freeze({ status: 'backlog', priority: 'low', labelNames: Object.freeze([]) });
 export function draftPolicy(config) {

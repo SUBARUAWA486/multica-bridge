@@ -1,9 +1,12 @@
+import { normalizeLabelName, templatePolicy } from './config.mjs';
+
 // Enforce structure only. The user controls the wording and may supply links.
 export const notesHint = '按任务提示 1–2 项有用信息，如复现条件、兼容范围或关联链接。建议精简，也可以默认填写“暂无”。';
-export const descriptionHint = '必填 ## 摘要 和 ## 备注。Fix、Feature 在中间加 ## 背景 和 ## 方案，未知填暂无。' + notesHint;
+export const descriptionHint = '必填 ## 摘要 和 ## 备注。命中四段式标签时在中间加 ## 背景 和 ## 方案，未知填暂无。' + notesHint;
 
-export function usesPlan(labels) {
-  return (labels ?? []).some(label => /^(fix|feature)$/i.test(label?.name?.trim()));
+export function detailedLabelMatcher(config) {
+  const names = new Set(templatePolicy(config).detailedLabels.map(normalizeLabelName));
+  return label => typeof label?.name === 'string' && names.has(normalizeLabelName(label.name));
 }
 
 // Ignore headings and nested diagram examples inside fenced code.
@@ -49,9 +52,9 @@ export function hasTaskSections(text) {
   return Boolean(meaningful(sections.get('摘要')) && sections.get('备注')?.length);
 }
 
-export function checkReview(text, labels) {
+export function checkReview(text, labels, config) {
   const { sections, diagram } = inspect(text);
-  const required = usesPlan(labels) ? ['摘要', '背景', '方案'] : ['摘要'];
+  const required = (labels ?? []).some(detailedLabelMatcher(config)) ? ['摘要', '背景', '方案'] : ['摘要'];
   const missing = required.filter(name => !meaningful(sections.get(name)));
   if (!sections.get('备注')?.length) missing.push('备注（可填暂无）');
   if (!diagram) missing.push('Mermaid');

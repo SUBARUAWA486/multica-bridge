@@ -16,6 +16,13 @@ test('configuration reports invalid paths and polling values before starting any
   for (const value of [null, [], { draft: '' }, { productPrefix: 1 }]) {
     assert.throws(() => load({ labelHints: value }), /labelHints/);
   }
+  const invalidLists = [null, 1, 'Bug', [' _- '], [false]].map(detailedLabels => ({ detailedLabels }));
+  for (const value of [null, [], 'Bug', { wrong: [] }, ...invalidLists]) {
+    assert.throws(() => load({ taskTemplates: value }), /taskTemplates/);
+  }
+  for (const detailedLabels of [[], ['Repair']]) {
+    assert.deepEqual(load({ taskTemplates: { detailedLabels } }).taskTemplates.detailedLabels, detailedLabels);
+  }
   assert.equal(load({}).pollMs, 500);
   for (const key of ['profilePath', 'stateDir', 'localWorkspaceRoot']) assert.throws(() => load({ [key]: 'relative/path' }), new RegExp(key));
   for (const key of ['pollMs', 'retryLimit']) for (const value of [0, -1, 1.5, '500', null]) assert.throws(() => load({ [key]: value }), new RegExp(key));

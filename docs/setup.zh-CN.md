@@ -79,6 +79,22 @@ MCP 和 CLI 必须使用相同配置。不设置时固定读取本仓库的 `con
 }
 ```
 
+### 可选的任务模板
+
+默认使用四段式的标签名有 Fix、BugFix、Bug、Hotfix、修复、缺陷修复、Feature、Enhancement、新功能、功能开发。忽略大小写、空白、连字符 `-` 和下划线后匹配完整名称。例如 `Bug Fix`、`bug-fix` 与 `BugFix` 等效，`Product-Fix` 不匹配。任一所选标签匹配时增加背景和方案。
+
+如需自定义，在本机 Bridge 配置中加入以下片段。自定义列表**替换全部默认值**，要保留的默认名称也需列出。
+
+```json
+{
+  "taskTemplates": {
+    "detailedLabels": ["Repair", "New Capability"]
+  }
+}
+```
+
+省略 `taskTemplates.detailedLabels` 使用默认值，设为 `[]` 则所有任务沿用两段式，主动转待审核仍需 Mermaid。配置只影响使用该配置文件的 Bridge 实例，不会改名或迁移已有任务。可通过 `get_status.taskTemplates` 核对生效配置。
+
 ## 3. 注册 MCP
 
 在 Codex 客户端的 MCP 配置中添加名为 `multica_bridge` 的 stdio 服务。
