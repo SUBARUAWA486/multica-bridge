@@ -15,10 +15,15 @@ test('official MCP client discovers scoped control tools without exposing creden
     assert.deepEqual(JSON.parse(rules.content[0].text), workflow);
     assert.ok(mcpInstructions.length < 1000);
     assert.ok(mcpInstructions.includes('pause_sync'));
+    assert.match(mcpInstructions, /默认不扫描历史任务/);
     for (const topic of ['task_creation', 'task_update', 'draft', 'sync', 'api_access', 'bulk_operations', 'commit_diff']) {
       const part = await client.callTool({ name: 'get_workflow', arguments: { topic } });
       const view = JSON.parse(part.content[0].text);
       assert.ok(Object.keys(view).length && Object.keys(view).length < Object.keys(workflow).length);
+      if (topic === 'task_creation' || topic === 'draft') {
+        assert.match(view.task_title, /默认不.*扫描.*历史任务/);
+        assert.match(view.task_title, /定向查询.*按指定范围查询/);
+      }
       for (const [key, value] of Object.entries(view)) assert.equal(value, workflow[key]);
     }
     assert.equal((await client.callTool({ name: 'get_workflow', arguments: { topic: 'unknown' } })).isError, true);
